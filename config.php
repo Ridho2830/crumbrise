@@ -41,6 +41,8 @@ $PRODUCTS = [
     ['p4', 'Cold Milkbun',          'Roti',      'Favorit sepanjang masa', 'Roti susu dingin yang lembut.',                      25000, '🥛', 'milkbun.jpg'],
 ];
 
+const CRUMBRISE_DELIVERY_FEE = 10000;
+
 $dbHost = getenv('CRUMBRISE_DB_HOST') ?: '127.0.0.1';
 $dbPort = getenv('CRUMBRISE_DB_PORT') ?: '3306';
 $dbName = getenv('CRUMBRISE_DB_NAME') ?: 'crumb_rise';
@@ -59,6 +61,13 @@ try {
             PDO::ATTR_EMULATE_PREPARES => false,
         ]
     );
+    $hasDeliveryFee = $db->query(
+        "SELECT COUNT(*) FROM information_schema.COLUMNS
+         WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'orders' AND COLUMN_NAME = 'delivery_fee'"
+    )->fetchColumn();
+    if (!$hasDeliveryFee) {
+        $db->exec('ALTER TABLE orders ADD COLUMN delivery_fee INT UNSIGNED NOT NULL DEFAULT 0 AFTER total');
+    }
     $db->beginTransaction();
     $db->exec('DELETE FROM products');
     $ins = $db->prepare('INSERT INTO products(id,name,cat,tag,descr,price,emoji,img) VALUES(?,?,?,?,?,?,?,?)');

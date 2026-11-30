@@ -5,8 +5,8 @@ window.CR = (() => {
   const esc = value => String(value).replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   }[char]));
-  const S = { products: [], user: null, cart: {}, category: 'Semua' };
-  const WA = '628112952910';
+  const S = { products: [], user: null, cart: {}, category: 'Semua', deliveryFee: 10000 };
+  const WA = '6281717398587';
   let mode = 'login';
   let afterAuth = null;
   try {
@@ -123,8 +123,8 @@ window.CR = (() => {
       <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
         <div><p class="font-display text-2xl font-extrabold text-white">Crumb<span class="text-orange-400">Rise</span></p><p class="mt-2 text-sm text-stone-300">Cookies dan roti segar dari Mataram, Nusa Tenggara Barat.</p></div>
         <div><h2 class="mb-2 font-bold text-white">Butuh bantuan?</h2><ul class="space-y-2 text-sm">
-          <li><a class="hover:text-orange-300" href="https://wa.me/${WA}">WhatsApp +62 811-2952-910</a></li>
-          <li><a class="hover:text-orange-300" href="tel:02744435707">(0274) 4435707</a></li>
+          <li><a class="hover:text-orange-300" href="https://wa.me/${WA}" target="_blank" rel="noopener">WhatsApp +62 817-1739-8587</a></li>
+          <li><a class="hover:text-orange-300" href="https://www.instagram.com/crumb.rise/" target="_blank" rel="noopener">Instagram @crumb.rise</a></li>
           <li>Setiap hari, 06.00–21.30</li>
         </ul></div>
         <div><h2 class="mb-2 font-bold text-white">Informasi</h2><ul class="space-y-2 text-sm">
@@ -336,24 +336,29 @@ window.CR = (() => {
           <fieldset>
             <legend class="mb-3 text-lg font-extrabold">Cara menerima pesanan</legend>
             <label class="opt"><input type="radio" name="method" value="ambil" checked><span><b>Ambil di toko</b><span class="block text-sm text-stone-600">Kami konfirmasi waktu pengambilan melalui WhatsApp.</span></span></label>
-            <label class="opt mt-2"><input type="radio" name="method" value="antar"><span><b>Antar</b><span class="block text-sm text-stone-600">Masukkan alamat pengantaran di bawah.</span></span></label>
+            <label class="opt mt-2"><input type="radio" name="method" value="antar"><span><b>Antar</b><span class="block text-sm text-stone-600">Area Kota Mataram · ongkir ${rp(S.deliveryFee)}. Masukkan alamat lengkap.</span></span></label>
           </fieldset>
           <label id="cr-addresswrap" class="field-l hidden">Alamat pengantaran
             <textarea name="address" class="field" rows="3" maxlength="300" autocomplete="street-address" placeholder="Nama jalan, nomor rumah, dan patokan" disabled></textarea>
+            <span class="mt-1 block text-sm font-normal text-stone-600">Ongkir Rp10.000 untuk seluruh Kota Mataram. <a class="text-orange-700 underline" href="https://wa.me/${WA}" target="_blank" rel="noopener">Hubungi admin</a> jika alamat di luar kota.</span>
+          </label>
+          <label id="cr-area-confirm-wrap" class="hidden text-sm font-semibold text-stone-700">
+            <input name="delivery_area" type="checkbox" value="mataram" disabled required>
+            Saya memastikan alamat berada di wilayah Kota Mataram.
           </label>
           <label class="field-l">Waktu pengambilan / pengantaran
             <input name="pickup" class="field" maxlength="40" value="Secepatnya" placeholder="Contoh: Besok pukul 10.00">
           </label>
           <fieldset>
             <legend class="mb-3 text-lg font-extrabold">Cara pembayaran</legend>
-            <label class="opt"><input type="radio" name="pay" value="transfer" checked><span><b>Transfer</b><span class="block text-sm text-stone-600">Detail pembayaran dikonfirmasi oleh toko.</span></span></label>
-            <label class="opt mt-2"><input type="radio" name="pay" value="tunai"><span><b>Tunai</b><span class="block text-sm text-stone-600">Bayar saat pesanan diterima.</span></span></label>
+            <label class="opt"><input type="radio" name="pay" value="qris" checked><span><b>QRIS</b><span class="block text-sm text-stone-600">QR dan nominal pembayaran ditampilkan setelah pesanan dibuat.</span></span></label>
+            <label class="opt mt-2"><input type="radio" name="pay" value="cash"><span><b>Cash / tunai</b><span class="block text-sm text-stone-600">Bayar langsung saat mengambil atau menerima pesanan.</span></span></label>
           </fieldset>
           <label class="field-l">Catatan untuk toko (opsional)
             <textarea name="note" class="field" rows="2" maxlength="200" placeholder="Catatan tambahan"></textarea>
           </label>
           <p id="cr-checkout-error" class="hidden text-sm font-bold text-red-700" role="alert"></p>
-          <p class="text-sm text-stone-600">Pesanan diproses setelah dikonfirmasi oleh toko. Biaya antar (jika ada) dikonfirmasi sebelum pembayaran. Belum ada pembayaran online otomatis. Informasi pelanggan dipakai untuk pemenuhan pesanan; <a class="text-orange-700 underline" href="index.html#privasi">info privasi</a>.</p>
+          <p class="text-sm text-stone-600">Untuk antar, ongkir ${rp(S.deliveryFee)} berlaku di Kota Mataram. Pesanan dan pembayaran akan dikonfirmasi admin melalui WhatsApp. Informasi pelanggan dipakai untuk pemenuhan pesanan; <a class="text-orange-700 underline" href="index.html#privasi">info privasi</a>.</p>
           <button id="cr-placeorder" class="btn btn-primary w-full" type="submit">Buat pesanan · <span id="cr-checkouttotal">${rp(total())}</span></button>
         </form>
         <section class="rounded-2xl border border-amber-200 bg-white p-5 sm:p-7" aria-labelledby="cr-summarytitle">
@@ -367,9 +372,15 @@ window.CR = (() => {
       if (event.target.name === 'method') {
         const delivery = event.target.value === 'antar';
         const address = $('#cr-addresswrap textarea');
+        const areaConfirmation = $('#cr-area-confirm-wrap input');
         $('#cr-addresswrap').classList.toggle('hidden', !delivery);
+        $('#cr-area-confirm-wrap').classList.toggle('hidden', !delivery);
         address.disabled = !delivery;
         address.required = delivery;
+        areaConfirmation.disabled = !delivery;
+        areaConfirmation.required = delivery;
+        if (!delivery) areaConfirmation.checked = false;
+        updateCheckoutSummary();
       }
     });
     $('#cr-checkoutform').addEventListener('submit', submitCheckout);
@@ -378,11 +389,18 @@ window.CR = (() => {
   function updateCheckoutSummary() {
     const summary = $('#cr-summaryitems');
     if (!summary) return;
-    summary.innerHTML = items().map(item => `<li class="flex justify-between gap-3 py-3">
+    const checkoutItems = items().map(item => `<li class="flex justify-between gap-3 py-3">
       <span>${esc(item.name)} <b class="text-stone-500">× ${item.qty}</b></span><b>${rp(item.price * item.qty)}</b>
-    </li>`).join('');
-    $('#cr-summarytotal').textContent = rp(total());
-    $('#cr-checkouttotal').textContent = rp(total());
+    </li>`);
+    const method = $('#cr-checkoutform input[name="method"]:checked')?.value;
+    const deliveryFee = method === 'antar' ? S.deliveryFee : 0;
+    if (deliveryFee) {
+      checkoutItems.push(`<li class="flex justify-between gap-3 py-3"><span>Ongkir · Kota Mataram</span><b>${rp(deliveryFee)}</b></li>`);
+    }
+    const checkoutTotal = total() + deliveryFee;
+    summary.innerHTML = checkoutItems.join('');
+    $('#cr-summarytotal').textContent = rp(checkoutTotal);
+    $('#cr-checkouttotal').textContent = rp(checkoutTotal);
   }
 
   async function submitCheckout(event) {
@@ -404,12 +422,40 @@ window.CR = (() => {
     try {
       const result = await api('order.php', data);
       clearCart();
-      $('#cr-page-content').innerHTML = `<section class="mx-auto max-w-xl rounded-2xl border border-green-200 bg-white p-8 text-center">
+      const orderItems = data.items.map(item => {
+        const product = S.products.find(entry => entry.id === item.id);
+        return `${product.name} x${item.qty} (${rp(product.price * item.qty)})`;
+      });
+      const isDelivery = data.method === 'antar';
+      const isQris = data.pay === 'qris';
+      const message = [
+        `Nama: ${S.user.name}`,
+        `Pesanan:\n- ${orderItems.join('\n- ')}`,
+        `Metode pembayaran: ${isQris ? 'QRIS (sudah dibayar, mohon konfirmasi)' : 'Cash / tunai'}`,
+        `Pengambilan/pengantaran: ${isDelivery ? 'Antar ke alamat' : 'Ambil sendiri'}`,
+        ...(isDelivery ? [`Alamat: ${data.address}`, `Ongkir: ${rp(result.deliveryFee)}`] : []),
+        `Total: ${rp(result.total)}`,
+        `Nomor pesanan: #${Number(result.id)}`,
+        ...(data.note ? [`Catatan: ${data.note}`] : []),
+      ].join('\n');
+      const whatsappUrl = `https://wa.me/${WA}?text=${encodeURIComponent(message)}`;
+      const paymentDetails = isQris ? `<div class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-left">
+          <h2 class="text-center font-display text-2xl font-extrabold">Bayar dengan QRIS</h2>
+          <p class="mt-2 text-center text-stone-700">Scan QR di bawah menggunakan aplikasi pembayaranmu, lalu masukkan nominal tepat <b>${rp(result.total)}</b>.</p>
+          <img class="mx-auto mt-4 w-full max-w-sm rounded-xl bg-white" src="QRIS%20PEMBAYARAN.jpeg" alt="QRIS resmi Crumb Rise untuk pembayaran">
+          <p class="mt-3 text-center text-sm text-stone-600">Setelah membayar, tekan tombol konfirmasi. Admin akan mengecek pembayaran secara manual. Halaman ini tidak dapat memverifikasi pembayaran otomatis.</p>
+        </div>` : `<div class="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-left">
+          <h2 class="font-display text-xl font-extrabold">Pembayaran cash / tunai</h2>
+          <p class="mt-2 text-stone-700">Bayar ${rp(result.total)} saat ${isDelivery ? 'pesanan diantar' : 'mengambil pesanan'}.</p>
+        </div>`;
+      $('#cr-page-content').innerHTML = `<section class="mx-auto max-w-xl rounded-2xl border border-green-200 bg-white p-6 text-center sm:p-8">
         <p class="text-5xl" aria-hidden="true">✅</p>
         <h1 class="mt-3 font-display text-3xl font-extrabold">Pesanan berhasil dibuat</h1>
-        <p class="mt-2 text-stone-600">Nomor pesanan <b>#${Number(result.id)}</b> · Total <b>${rp(result.total)}</b>.</p>
-        <p class="mt-2 text-stone-600">Toko akan menghubungimu melalui WhatsApp untuk konfirmasi.</p>
-        <a class="btn btn-primary mt-5" href="akun.html">Lihat riwayat pesanan</a>
+        <p class="mt-2 text-stone-700">Nomor pesanan <b>#${Number(result.id)}</b> · Total <b>${rp(result.total)}</b>.</p>
+        ${paymentDetails}
+        <a class="btn btn-primary mt-5 w-full" href="${whatsappUrl}" target="_blank" rel="noopener">${isQris ? 'Saya sudah bayar — konfirmasi via WhatsApp' : 'Konfirmasi pesanan via WhatsApp'}</a>
+        <p class="mt-3 text-sm text-stone-600">Pesan WhatsApp sudah disiapkan dengan rincian pesananmu. Periksa lalu kirim ke admin.</p>
+        <a class="mt-4 inline-block text-sm font-bold text-orange-700 underline" href="akun.html">Lihat riwayat pesanan</a>
       </section>`;
     } catch (error) {
       const errorElement = $('#cr-checkout-error');
@@ -442,10 +488,11 @@ window.CR = (() => {
       const response = await api('order.php');
       target.innerHTML = response.orders.length ? response.orders.map(order => `<article class="mb-4 rounded-2xl border border-amber-200 bg-white p-5">
         <div class="flex flex-wrap justify-between gap-2"><h3 class="font-bold">Pesanan #${Number(order.id)}</h3><span class="text-sm text-stone-500">${esc(order.created)}</span></div>
-        <p class="mt-1 text-sm text-orange-800">${esc(order.status)} · ${order.method === 'antar' ? 'Antar' : 'Ambil di toko'} · ${order.pay === 'transfer' ? 'Transfer' : 'Tunai'}</p>
+        <p class="mt-1 text-sm text-orange-800">${esc(order.status)} · ${order.method === 'antar' ? 'Antar' : 'Ambil di toko'} · ${order.pay === 'qris' ? 'QRIS' : (order.pay === 'cash' || order.pay === 'tunai' ? 'Cash / tunai' : 'Transfer')}</p>
         <ul class="my-3 list-inside list-disc text-sm text-stone-700">${order.items.map(item => `<li>${esc(item.name)} × ${Number(item.qty)} — ${rp(item.price * item.qty)}</li>`).join('')}</ul>
         ${order.address ? `<p class="text-sm text-stone-600">Alamat: ${esc(order.address)}</p>` : ''}
         ${order.note ? `<p class="text-sm text-stone-600">Catatan: ${esc(order.note)}</p>` : ''}
+        ${Number(order.delivery_fee) ? `<p class="text-right text-sm text-stone-600">Ongkir: ${rp(order.delivery_fee)}</p>` : ''}
         <p class="mt-3 text-right font-extrabold">Total ${rp(order.total)}</p>
       </article>`).join('') : '<p class="rounded-xl bg-white p-5 text-stone-600">Belum ada pesanan.</p>';
     } catch (error) {
@@ -458,6 +505,7 @@ window.CR = (() => {
     try {
       const response = await api('products.php');
       S.products = response.products;
+      S.deliveryFee = Number(response.deliveryFee) || S.deliveryFee;
     } catch (error) {
       toast(error.message, 'err');
     }

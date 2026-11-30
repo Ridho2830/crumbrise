@@ -26,11 +26,14 @@ $d = body();
 $methodValue = $d['method'] ?? '';
 $payValue = $d['pay'] ?? '';
 $method = is_string($methodValue) && in_array($methodValue, ['ambil', 'antar'], true) ? $methodValue : null;
-$pay = is_string($payValue) && in_array($payValue, ['transfer', 'tunai'], true) ? $payValue : null;
+$pay = is_string($payValue) && in_array($payValue, ['qris', 'cash'], true) ? $payValue : null;
 $addr = is_string($d['address'] ?? null) ? trim($d['address']) : '';
 if (!$method || !$pay) out(['error' => 'Pilih cara menerima pesanan dan cara bayar dulu.'], 422);
 if ($method === 'antar' && mb_strlen($addr) < 10) {
     out(['error' => 'Alamat antar belum lengkap. Tulis nama jalan, nomor rumah, dan patokan.'], 422);
+}
+if ($method === 'antar' && ($d['delivery_area'] ?? '') !== 'mataram') {
+    out(['error' => 'Ongkir Rp10.000 berlaku untuk wilayah Kota Mataram. Hubungi admin untuk alamat di luar kota.'], 422);
 }
 
 $requested = [];
@@ -52,23 +55,26 @@ foreach ($items as $item) {
 }
 
 $lines = [];
-$total = 0;
+$subtotal = 0;
 $q = $db->prepare('SELECT * FROM products WHERE id=?');
 foreach ($requested as $productId => $n) {
     $q->execute([$productId]);
     $p = $q->fetch();
     if (!$p) out(['error' => 'Ada produk yang sudah tidak tersedia. Perbarui keranjang dan coba lagi.'], 422);
     $lines[] = [$p, $n];
-    $total += $p['price'] * $n;
+    $subtotal += $p['price'] * $n;
 }
+$deliveryFee = $method === 'antar' ? CRUMBRISE_DELIVERY_FEE : 0;
+$total = $subtotal + $deliveryFee;
+$status = $pay === 'qris' ? 'Menunggu pembayaran QRIS' : 'Menunggu konfirmasi';
 
 try {
     $db->beginTransaction();
-    $db->prepare('INSERT INTO orders(user_id,method,address,pickup,pay,note,total) VALUES(?,?,?,?,?,?,?)')
+    $db->prepare('INSERT INTO orders(user_id,method,address,pickup,pay,note,total,delivery_fee,status) VALUES(?,?,?,?,?,?,?,?,?)')
        ->execute([
            $u['id'], $method, $method === 'antar' ? mb_substr($addr, 0, 300) : '',
            mb_substr(is_string($d['pickup'] ?? null) ? trim($d['pickup']) : 'Secepatnya', 0, 40), $pay,
-           mb_substr(is_string($d['note'] ?? null) ? trim($d['note']) : '', 0, 200), $total,
+           mb_substr(is_string($d['note'] ?? null) ? trim($d['note']) : '', 0, 200), $total, $deliveryFee, $status,
        ]);
     $id = $db->lastInsertId();
     $ins = $db->prepare('INSERT INTO order_items VALUES(?,?,?,?,?)');
@@ -80,4 +86,9 @@ try {
     out(['error' => 'Pesanan belum tersimpan karena masalah database. Coba lagi atau hubungi toko.'], 500);
 }
 
-out(['id' => (int)$id, 'total' => $total]);
+out([
+    'id' => (int)$id,
+    'subtotal' => $subtotal,
+    'deliveryFee' => $deliveryFee,
+    'total' => $total,
+]);
