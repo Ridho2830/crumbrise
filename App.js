@@ -106,7 +106,7 @@ window.CR = (() => {
     $('#cr-header').innerHTML = `<header class="sticky top-0 z-40 border-b border-amber-100 bg-white/95 backdrop-blur">
       <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3">
         <a href="index.html" class="flex items-center gap-2 font-display text-2xl font-extrabold text-stone-900" aria-label="Crumb Rise, beranda">
-          <span class="grid h-10 w-10 place-items-center rounded-full border-2 border-orange-500 bg-yellow-300" aria-hidden="true">🍪</span>
+          <img class="h-12 w-12 rounded-full border-2 border-orange-500 object-cover" src="Logo%20crumb%20rise.png" alt="">
           Crumb<span class="text-orange-600">Rise</span>
         </a>
         <nav class="order-last flex w-full gap-5 overflow-x-auto text-sm font-bold sm:order-none sm:w-auto sm:text-base" aria-label="Navigasi utama">
@@ -121,7 +121,7 @@ window.CR = (() => {
 
     $('#cr-footer').innerHTML = `<footer id="kontak" class="mt-12 bg-stone-900 text-stone-200">
       <div class="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-3">
-        <div><p class="font-display text-2xl font-extrabold text-white">Crumb<span class="text-orange-400">Rise</span></p><p class="mt-2 text-sm text-stone-300">Cookies dan roti segar dari Mataram, Nusa Tenggara Barat.</p></div>
+        <div><div class="flex items-center gap-3"><img class="h-12 w-12 rounded-full border-2 border-orange-400 object-cover" src="Logo%20crumb%20rise.png" alt=""><p class="font-display text-2xl font-extrabold text-white">Crumb<span class="text-orange-400">Rise</span></p></div><p class="mt-2 text-sm text-stone-300">Cookies dan roti segar dari Mataram, Nusa Tenggara Barat.</p></div>
         <div><h2 class="mb-2 font-bold text-white">Butuh bantuan?</h2><ul class="space-y-2 text-sm">
           <li><a class="hover:text-orange-300" href="https://wa.me/${WA}" target="_blank" rel="noopener">WhatsApp +62 817-1739-8587</a></li>
           <li><a class="hover:text-orange-300" href="https://www.instagram.com/crumb.rise/" target="_blank" rel="noopener">Instagram @crumb.rise</a></li>
