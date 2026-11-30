@@ -41,41 +41,33 @@ $PRODUCTS = [
     ['p4', 'Cold Milkbun',          'Roti',      'Favorit sepanjang masa', 'Roti susu dingin yang lembut.',                      25000, '🥛', 'milkbun.jpg'],
 ];
 
-$dir = __DIR__ . '/../data';
-if (!is_dir($dir)) {
-    if (!mkdir($dir, 0750, true) && !is_dir($dir)) {
-        out(['error' => 'Folder database tidak dapat dibuat. Periksa izin folder penyimpanan.'], 500);
-    }
-}
-// Protect the SQLite file if the data directory is served by Apache.
-if (!is_file("$dir/.htaccess") && file_put_contents("$dir/.htaccess", "<IfModule mod_authz_core.c>\nRequire all denied\n</IfModule>\n<IfModule !mod_authz_core.c>\nDeny from all\n</IfModule>\n") === false) {
-    out(['error' => 'Database tidak dapat diamankan. Periksa izin folder penyimpanan.'], 500);
-}
+$dbHost = getenv('CRUMBRISE_DB_HOST') ?: '127.0.0.1';
+$dbPort = getenv('CRUMBRISE_DB_PORT') ?: '3306';
+$dbName = getenv('CRUMBRISE_DB_NAME') ?: 'crumb_rise';
+$dbUser = getenv('CRUMBRISE_DB_USER') ?: 'root';
+$dbPassword = getenv('CRUMBRISE_DB_PASS');
+if ($dbPassword === false) $dbPassword = '';
 
 try {
-    $db = new PDO('sqlite:' . $dir . '/crumbrise.sqlite');
-    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-    $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-    $db->exec('PRAGMA foreign_keys = ON');
-    $schema = file_get_contents(__DIR__ . '/database.sql');
-    if ($schema === false || trim($schema) === '') {
-        throw new RuntimeException('File database.sql tidak ditemukan atau kosong.');
-    }
-    $db->exec($schema);
-    // Keep existing customer accounts and order IDs when upgrading the old schema.
-    $hasLegacyUsers = $db->query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'")->fetchColumn();
-    if ($hasLegacyUsers) {
-        $db->exec('INSERT OR IGNORE INTO customers(id,name,phone,pass,created) SELECT id,name,phone,pass,created FROM users');
-    }
-    // Samakan tabel produk dengan daftar di atas
+    $db = new PDO(
+        "mysql:host=$dbHost;port=$dbPort;dbname=$dbName;charset=utf8mb4",
+        $dbUser,
+        $dbPassword,
+        [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ]
+    );
     $db->beginTransaction();
     $db->exec('DELETE FROM products');
-    $ins = $db->prepare('INSERT INTO products VALUES(?,?,?,?,?,?,?,?)');
+    $ins = $db->prepare('INSERT INTO products(id,name,cat,tag,descr,price,emoji,img) VALUES(?,?,?,?,?,?,?,?)');
     foreach ($PRODUCTS as $p) $ins->execute($p);
     $db->commit();
 } catch (Throwable $e) {
+    if (isset($db) && $db->inTransaction()) $db->rollBack();
     error_log('Crumb Rise database initialization failed: ' . $e->getMessage());
-    out(['error' => 'Database belum bisa dibuka. Pastikan PHP mendukung SQLite dan folder "data" bisa ditulis.'], 500);
+    out(['error' => 'Koneksi MySQL belum siap. Periksa konfigurasi database dan pastikan database.sql sudah diimpor.'], 500);
 }
 
 function me() {
