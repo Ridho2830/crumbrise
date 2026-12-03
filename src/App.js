@@ -11,6 +11,7 @@ window.CR = (() => {
   let afterAuth = null;
   let coMode = 'guest';
   let coMethod = 'ambil';
+  let coPay = 'qris';
 
   try {
     const saved = JSON.parse(localStorage.getItem('cr_cart')) || {};
@@ -495,8 +496,13 @@ window.CR = (() => {
           <section class="panel">
             <div class="stepno"><i>4</i><h2>Cara pembayaran</h2></div>
             <div class="opts two">
-              <label class="opt"><input type="radio" name="pay" value="qris" checked><span class="dot"></span><span><b>QRIS</b><small>Kode QR muncul setelah pesanan dibuat.</small></span></label>
-              <label class="opt"><input type="radio" name="pay" value="cash"><span class="dot"></span><span><b>Tunai</b><small>Bayar saat mengambil atau menerima pesanan.</small></span></label>
+              <label class="opt"><input type="radio" name="pay" value="qris" ${coPay === 'qris' ? 'checked' : ''}><span class="dot"></span><span><b>QRIS</b><small>Scan langsung kode QR di bawah sesuai total.</small></span></label>
+              <label class="opt"><input type="radio" name="pay" value="cash" ${coPay === 'cash' ? 'checked' : ''}><span class="dot"></span><span><b>Tunai</b><small>Bayar saat mengambil atau menerima pesanan.</small></span></label>
+            </div>
+            <div id="cr-qrisblock" class="qris qris-live ${coPay === 'qris' ? '' : 'hidden'}">
+              <h3>Scan QRIS Crumb Rise</h3>
+              <p style="margin-top:.35rem;color:var(--ink-2);font-size:.93rem">Scan QR di bawah lalu masukkan nominal tepat <b id="cr-qris-amount">${rp(total())}</b>. Setelah membayar, klik <b>Buat pesanan</b> lalu konfirmasi via WhatsApp.</p>
+              <img src="/img/qris.jpeg" alt="QRIS resmi Crumb Rise untuk pembayaran">
             </div>
             <label class="fl" style="margin-top:1.1rem">Catatan untuk toko <small>Opsional</small>
               <textarea name="note" class="field" rows="2" maxlength="200" placeholder="Catatan tambahan"></textarea>
@@ -519,6 +525,10 @@ window.CR = (() => {
 
     const form = $('#cr-checkoutform');
     form.addEventListener('change', event => {
+      if (event.target.name === 'pay') {
+        coPay = event.target.value;
+        $('#cr-qrisblock')?.classList.toggle('hidden', coPay !== 'qris');
+      }
       if (event.target.name === 'method') {
         coMethod = event.target.value;
         const delivery = coMethod === 'antar';
@@ -553,6 +563,7 @@ window.CR = (() => {
       summary.innerHTML = '<li class="empty-recap">Belum ada menu dipilih. Pilih minimal 1 menu di langkah 1.</li>';
       $('#cr-summarytotal').textContent = rp(0);
       $('#cr-checkouttotal').textContent = rp(0);
+      if ($('#cr-qris-amount')) $('#cr-qris-amount').textContent = rp(0);
       return;
     }
     const lines = current.map(recapLine);
@@ -560,8 +571,10 @@ window.CR = (() => {
     const deliveryFee = method === 'antar' ? S.deliveryFee : 0;
     if (deliveryFee) lines.push(`<li class="fee"><span>Ongkir &middot; Kota Mataram</span><b>${rp(deliveryFee)}</b></li>`);
     summary.innerHTML = lines.join('');
-    $('#cr-summarytotal').textContent = rp(total() + deliveryFee);
-    $('#cr-checkouttotal').textContent = rp(total() + deliveryFee);
+    const grand = rp(total() + deliveryFee);
+    $('#cr-summarytotal').textContent = grand;
+    $('#cr-checkouttotal').textContent = grand;
+    if ($('#cr-qris-amount')) $('#cr-qris-amount').textContent = grand;
   }
 
   async function submitCheckout(event) {
