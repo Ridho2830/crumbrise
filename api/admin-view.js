@@ -7,7 +7,8 @@ const ADMIN_CSS = [
   "@font-face{font-family:'Figtree';src:url('/fonts/figtree-latin-wght-normal.woff2') format('woff2');font-weight:300 900;font-style:normal;font-display:swap}",
   ":root{--paper:#fbf3e2;--paper-2:#f5e8cd;--cream:#fffaf0;--kraft:#e3c58c;--caramel:#c4762b;--caramel-d:#8f4d17;--ink:#2a1a10;--ink-2:#5b4535;--ink-3:#85705f;--line:rgba(42,26,16,.14);--serif:'Fraunces',Georgia,serif;--sans:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;--r:1.25rem}",
   "*,*::before,*::after{box-sizing:border-box}",
-  "body{margin:0;font-family:var(--sans);font-size:1.0625rem;line-height:1.55;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;min-height:100vh}",
+  "body{margin:0;font-family:var(--sans);font-size:1.0625rem;line-height:1.55;color:var(--ink);background:var(--paper);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:clip}",
+  "button,a,input,select{touch-action:manipulation}",
   "img{max-width:100%;display:block}a{color:inherit}p{margin:0}",
   "h1,h2,h3{font-family:var(--serif);font-variation-settings:'SOFT' 100,'WONK' 1;font-weight:650;line-height:1.08;letter-spacing:-.02em;margin:0}",
   ":focus-visible{outline:3px solid var(--caramel);outline-offset:3px;border-radius:6px}",
@@ -56,7 +57,7 @@ const ADMIN_CSS = [
   ".ord select{min-height:44px;padding:.4rem .8rem;width:100%}",
   ".tagg{font:800 .68rem var(--sans);letter-spacing:.08em;text-transform:uppercase;padding:.15rem .6rem;border-radius:999px;border:1.5px solid var(--ink);background:var(--paper-2)}",
   ".tagg.m{background:#dfe9f7}",
-  "@media (max-width:680px){.ord{grid-template-columns:1fr}.ord .side{justify-items:stretch}}",
+  "@media (max-width:680px){.wrap{width:min(1180px,100% - 1.5rem)}.ad-top .wrap{gap:.6rem;padding:.65rem 0}.ad-top .tagline{font-size:.66rem;letter-spacing:.1em}.ad-wrap{padding:1.2rem 0 3rem}.stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin-bottom:1.2rem}.stat{padding:.8rem .9rem;box-shadow:3px 3px 0 var(--kraft)}.stat:last-child:nth-child(odd){grid-column:1/-1}.stat b{font-size:1.35rem;white-space:normal;overflow-wrap:anywhere}.tools{flex-direction:column;align-items:stretch;gap:.6rem}.tools .field{max-width:none!important;width:100%}.ord{grid-template-columns:1fr;padding:1rem;box-shadow:3px 3px 0 var(--kraft)}.ord h3{font-size:1.15rem}.ord .meta,.ord ul{overflow-wrap:anywhere}.ord .side{justify-items:stretch;min-width:0;padding-top:.75rem;border-top:2px dashed var(--line)}#ad-login{margin:2rem auto;padding:1.2rem}}",
   "#ad-login{max-width:26rem;margin:4rem auto}",
 ].join('');
 
