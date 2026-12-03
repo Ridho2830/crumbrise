@@ -36,7 +36,7 @@ async function build() {
     const srcDir = path.join(SRC, dir);
     if (fs.existsSync(srcDir)) copyDir(srcDir, path.join(DIST, dir));
   }
-  for (const asset of ['Logo crumb rise.png', 'QRIS PEMBAYARAN.jpeg']) {
+  for (const asset of ['Logo crumb rise.png']) {
     const srcFile = path.join(SRC, asset);
     if (fs.existsSync(srcFile)) fs.copyFileSync(srcFile, path.join(DIST, asset));
   }

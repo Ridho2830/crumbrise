@@ -637,7 +637,7 @@ window.CR = (() => {
       ${isQris ? `<div class="qris">
           <h2>Bayar dengan QRIS</h2>
           <p style="margin-top:.5rem;color:var(--ink-2)">Scan QR di bawah, lalu masukkan nominal tepat <b>${rp(result.total)}</b>.</p>
-          <img src="QRIS%20PEMBAYARAN.jpeg" alt="QRIS resmi Crumb Rise untuk pembayaran">
+          <img src="/img/qris.jpeg" alt="QRIS resmi Crumb Rise untuk pembayaran">
           <p style="margin-top:.9rem;font-size:.9rem;color:var(--ink-2)">Setelah membayar, tekan tombol konfirmasi. Admin mengecek pembayaran secara manual.</p>
         </div>` : `<div class="qris"><h2>Pembayaran tunai</h2><p style="margin-top:.5rem;color:var(--ink-2)">Bayar ${rp(result.total)} saat ${isDelivery ? 'pesanan diantar' : 'mengambil pesanan'}.</p></div>`}
       <div style="display:grid;gap:.8rem;margin-top:1.4rem">
