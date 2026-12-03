@@ -332,6 +332,11 @@ window.CR = (() => {
         </div>
       </div>
     </article>`).join('') : '<p class="empty">Menu belum tersedia.</p>';
+    const marquee = $('#cr-marquee');
+    if (marquee && S.products.length) {
+      const names = S.products.map(p => `<span>${esc(p.name)}</span>`).join('');
+      marquee.innerHTML = names.repeat(Math.max(2, Math.ceil(8 / S.products.length)) * 2);
+    }
   }
 
   function productStepper(product) {

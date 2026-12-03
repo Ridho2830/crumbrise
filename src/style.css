@@ -147,7 +147,7 @@ p { margin: 0; }
 }
 
 /* Hero — editorial split showcase grounded in real food photography */
-.hero { padding: clamp(2.4rem, 5.5vw, 4.8rem) 0 clamp(3rem, 6vw, 5.2rem); border-bottom: 1px solid var(--border); }
+.hero { padding: clamp(2.4rem, 5.5vw, 4.8rem) 0 clamp(3rem, 6vw, 5.2rem); }
 .hero-grid { display: grid; grid-template-columns: 1.02fr .98fr; gap: clamp(2rem, 5vw, 4.5rem); align-items: center; }
 .hero-copy h1 { font-size: clamp(2.6rem, 5.4vw, 4.4rem); line-height: 1.03; max-width: 14ch; }
 .lead { margin-top: 1.25rem; font-size: clamp(1.02rem, 1.5vw, 1.14rem); color: var(--ink-2); max-width: 48ch; }
@@ -184,6 +184,43 @@ p { margin: 0; }
   .hero-grid { grid-template-columns: 1fr; gap: 2rem; }
   .hero-copy h1 { max-width: none; }
   .hero-gallery { max-width: 560px; }
+}
+
+/* Marquee */
+.marquee {
+  background: var(--espresso);
+  color: var(--flour);
+  overflow: hidden;
+  padding: .9rem 0 1rem;
+  border-block: 1px solid var(--espresso);
+}
+.marquee .track {
+  display: flex;
+  width: max-content;
+  animation: slide 36s linear infinite;
+}
+.marquee:hover .track { animation-play-state: paused; }
+.marquee span {
+  font: italic 500 clamp(1.35rem, 2.8vw, 2rem)/1 var(--serif);
+  font-variation-settings: 'SOFT' 100, 'WONK' 1;
+  padding: 0 1.6rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 3.2rem;
+  white-space: nowrap;
+}
+.marquee span::after {
+  content: '';
+  width: 13px;
+  height: 13px;
+  background: var(--crust);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+  flex: none;
+}
+@keyframes slide { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) {
+  .marquee .track { animation: none; }
 }
 
 /* Sections */
