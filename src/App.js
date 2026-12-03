@@ -195,7 +195,7 @@ window.CR = (() => {
       <div class="wrap">
         <div>
           <a href="index.html" class="brand"><img src="Logo%20crumb%20rise.png" alt=""><b>Crumb<i>Rise</i></b></a>
-          <p>Cookies, sourdough, dan roti susu buatan Crumb Rise.</p>
+          <p>Cookies, Sourdough, dan Cold Milkbun buatan Crumb Rise.</p>
         </div>
         <div><h2>Hubungi kami</h2><ul>
           <li><a href="https://wa.me/${WA}" target="_blank" rel="noopener">WhatsApp +62 817-1739-8587</a></li>
