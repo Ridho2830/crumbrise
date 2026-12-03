@@ -224,7 +224,7 @@ export default async function handler(req, res) {
     const deliveryFee = method === 'antar' ? DELIVERY_FEE : 0;
     const total = subtotal + deliveryFee;
     const status = pay === 'qris' ? 'Menunggu pembayaran QRIS' : 'Menunggu konfirmasi';
-    const pickup = truncate(typeof d.pickup === 'string' && d.pickup.trim() ? d.pickup.trim() : 'Secepatnya', 40);
+    const pickup = truncate(typeof d.pickup === 'string' ? d.pickup.trim() : '', 40);
     const note = truncate(typeof d.note === 'string' ? d.note.trim() : '', 200);
     const finalAddress = method === 'antar' ? truncate(addr, 300) : '';
     const saveAddress = Boolean(u && method === 'antar' && d.save_address);

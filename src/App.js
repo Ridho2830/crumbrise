@@ -489,8 +489,8 @@ window.CR = (() => {
               <label class="chk"><input name="delivery_area" type="checkbox" value="mataram" ${coMethod === 'antar' ? 'required' : 'disabled'}><span>Saya memastikan alamat berada di wilayah Kota Mataram. Jika berada di luar Mataram, <a class="link" href="https://wa.me/${WA}" target="_blank" rel="noopener">hubungi kami</a> dulu.</span></label>
               ${u ? `<label class="chk"><input name="save_address" type="checkbox" value="1" ${savedAddr ? '' : 'checked'}><span>Simpan alamat ini di akunku untuk pesanan berikutnya.</span></label>` : ''}
             </div>
-            <label class="fl" style="margin-top:1.1rem">Waktu pengambilan atau pengantaran
-              <input name="pickup" class="field" maxlength="40" value="Secepatnya" placeholder="Contoh: Besok pukul 10.00">
+            <label class="fl" style="margin-top:1.1rem">Waktu pengambilan atau pengantaran <small>Opsional</small>
+              <input name="pickup" class="field" maxlength="40" placeholder="Contoh: Besok pukul 10.00">
             </label>
           </section>
           <section class="panel">
