@@ -1,0 +1,18 @@
+{
+  "name": "crumb-rise",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Toko online Crumb Rise — siap deploy di Vercel + Supabase",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "bcryptjs": "^2.4.3"
+  }
+}

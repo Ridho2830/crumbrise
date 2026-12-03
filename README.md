@@ -1,26 +1,67 @@
 # Crumb Rise
 
-Toko online berbasis PHP dan MySQL/MariaDB.
+Toko online bakery Crumb Rise (cookies, sourdough, roti susu dingin — Kota Mataram) dengan arsitektur **Vercel (Static + Serverless Functions)** dan **Supabase (PostgreSQL)**.
 
-## Menyiapkan database MySQL di XAMPP
+## Struktur Project
 
-1. Jalankan **Apache** dan **MySQL** melalui XAMPP Control Panel.
-2. Buka `http://localhost/phpmyadmin`, pilih **Import**, lalu impor file [`database.sql`](./database.sql). File tersebut membuat database `crumb_rise` dan tabel `customers`, `products`, `orders`, serta `order_items`.
-3. Pengaturan koneksi ada di awal blok database pada `config.php`. Default XAMPP adalah host `127.0.0.1`, port `3306`, database `crumb_rise`, user `root`, tanpa password. Untuk kredensial lain, set environment variable `CRUMBRISE_DB_HOST`, `CRUMBRISE_DB_PORT`, `CRUMBRISE_DB_NAME`, `CRUMBRISE_DB_USER`, dan `CRUMBRISE_DB_PASS`.
-4. Buka `http://localhost/E-Bussiness/`.
+```text
+crumbrise/
+├── api/                 # Vercel Serverless Functions (/api/*)
+│   ├── products.js      # GET /api/products
+│   ├── auth.js          # GET/POST /api/auth?a=me|register|login|logout|profile
+│   ├── order.js         # GET/POST /api/order (& ?a=track)
+│   └── admin.js         # GET/POST /api/admin?a=me|login|logout|orders|status
+├── lib/                 # Helper server-side (Supabase client, signed cookie, rate limit)
+├── public/              # Aset statis frontend (disajikan oleh Vercel CDN)
+│   ├── index.html       # Katalog & beranda
+│   ├── checkout.html    # Checkout (pesan langsung / pakai akun)
+│   ├── akun.html        # Profil, alamat tersimpan & riwayat pesanan
+│   ├── lacak.html       # Lacak pesanan tanpa login
+│   ├── admin.html       # Panel admin (juga bisa diakses di /admin)
+│   ├── App.js
+│   ├── style.css
+│   ├── fonts/
+│   └── img/
+├── supabase/
+│   └── schema.sql       # Skema PostgreSQL, seed produk, RPC & RLS untuk Supabase
+├── vercel.json          # Konfigurasi outputDirectory, security headers & rewrite
+├── package.json
+└── .env.example
+```
 
-Gunakan phpMyAdmin untuk melihat dan mengelola data pelanggan serta pesanan. `database.sql` adalah file struktur database, bukan file berisi data pelanggan. Impor ulang tidak mengubah tabel yang sudah ada; aplikasi menambahkan kolom `delivery_fee` secara otomatis untuk mendukung ongkir. Buat backup sebelum migrasi skema lain.
+## 1. Setup Database di Supabase
 
-## Halaman dan pemeliharaan
+1. Buat project baru di [Supabase](https://supabase.com/).
+2. Buka **SQL Editor** → **New query**, lalu salin dan jalankan seluruh isi file [`supabase/schema.sql`](./supabase/schema.sql).
+   - File ini membuat tabel `customers`, `products`, `orders`, `order_items`, `rate_limits`, mengisi 4 produk awal, menambahkan fungsi atomik `create_order` dan statistik `get_admin_stats` (zona waktu WITA / `Asia/Makassar`), serta mengaktifkan **Row Level Security (RLS)**.
+3. Buka **Project Settings → API** dan catat:
+   - **Project URL** (`SUPABASE_URL`)
+   - **service_role secret key** (`SUPABASE_SERVICE_ROLE_KEY`) — hanya dipakai di backend Vercel, jangan pernah ditaruh di kode frontend.
 
-- Halaman utama menampilkan katalog; checkout ada di `checkout.html`; profil dan riwayat pelanggan ada di `akun.html`.
-- `customers` menyimpan nama, nomor WhatsApp, hash password, dan waktu pendaftaran. `orders` terhubung ke pelanggan; `order_items` menyimpan rincian serta harga saat transaksi.
-- Pembayaran QRIS memakai gambar merchant `QRIS PEMBAYARAN.jpeg` dan nominal dimasukkan pelanggan saat scan. Admin harus memeriksa pembayaran secara manual. Ongkir antar adalah Rp10.000 untuk Kota Mataram; aplikasi menambahkan kolom `delivery_fee` jika tabel `orders` dari instalasi lama belum memilikinya.
-- Setelah checkout, tombol WhatsApp membuka pesan konfirmasi berisi nama, item pesanan, metode bayar, metode pengambilan/pengantaran, alamat, dan total. Nomor admin serta tautan Instagram toko dikelola di `App.js`.
-- Kontak admin: WhatsApp +62 817-1739-8587; Instagram @crumb.rise. Checkout QRIS hanya menyiapkan permintaan konfirmasi ke WhatsApp, bukan memverifikasi pembayaran otomatis.
-- Harga pesanan dihitung ulang di server. Daftar produk dikelola di `$PRODUCTS` pada `config.php` dan diselaraskan otomatis saat endpoint dipanggil; perubahan langsung pada tabel `products` akan ditimpa.
-- Ekspor database secara berkala dari phpMyAdmin atau gunakan `mysqldump`. Simpan backup di luar folder publik dan batasi akses ke data pelanggan.
-- Sebelum toko digunakan pelanggan, uji daftar/masuk/keluar, checkout ambil dan antar, konfirmasi pesanan, serta pemulihan database dari backup. Toko belum mengirim notifikasi atau menerima pembayaran online otomatis.
-- Halaman menggunakan Tailwind CDN untuk kemudahan pengembangan. Untuk produksi, kompilasi CSS secara lokal agar tampilan tidak bergantung pada CDN.
+## 2. Deploy ke Vercel
 
-Database SQLite dari versi sebelumnya tidak dihapus atau diimpor otomatis ke MySQL. Jika berisi data penting, backup dan migrasikan data tersebut secara terpisah sebelum menghapusnya.
+1. Push repo ini ke GitHub/GitLab/Bitbucket.
+2. Import project di [Vercel](https://vercel.com/new) (Framework Preset: **Other** — biarkan Build Command kosong, karena `outputDirectory: "public"` sudah diatur di `vercel.json`).
+3. Di **Environment Variables**, tambahkan 4 variabel berikut (lihat contoh di [`.env.example`](./.env.example)):
+   - `SUPABASE_URL`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `SESSION_SECRET` — string acak minimal 32 karakter (mis. hasil `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+   - `CRUMBRISE_ADMIN_PASS` — kata sandi kuat untuk masuk ke `/admin`
+4. Klik **Deploy**.
+
+## 3. Menjalankan Secara Lokal
+
+```bash
+npm install
+cp .env.example .env.local   # lalu isi nilai Supabase & secret kamu
+npx vercel dev
+```
+
+Buka `http://localhost:3000` (dan panel admin di `http://localhost:3000/admin`).
+
+## Catatan Operasional
+
+- **Pembayaran QRIS**: memakai gambar merchant `public/QRIS PEMBAYARAN.jpeg`, pelanggan memasukkan nominal secara manual dan mengonfirmasi ke WhatsApp admin (`+62 817-1739-8587`, Instagram `@crumb.rise`).
+- **Ongkir**: Rp10.000 untuk wilayah Kota Mataram (`DELIVERY_FEE` di `lib/helpers.js`).
+- **Mengubah menu/harga**: ubah langsung baris pada tabel `products` di Supabase Table Editor. Harga pesanan selalu dihitung ulang di server dari tabel `products`.
+- **Backup**: manfaatkan backup berkala dari Supabase Dashboard.
