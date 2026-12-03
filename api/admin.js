@@ -34,6 +34,10 @@ function sanitizeImagePath(raw) {
   return '';
 }
 
+function isMissingStockErr(err) {
+  return err?.code === '42703' || err?.code === 'PGRST204';
+}
+
 function parseNonNegInt(val, max = 10000000) {
   if (val === '' || val === null || val === undefined) return null;
   const n = Number(val);
@@ -259,7 +263,7 @@ export default async function handler(req, res) {
         .order('id', { ascending: true });
 
       let needsStockMigration = false;
-      if (error && error.code === '42703') {
+      if (isMissingStockErr(error)) {
         needsStockMigration = true;
         const fb = await supabase
           .from('products')
@@ -319,7 +323,7 @@ export default async function handler(req, res) {
         .single();
 
       if (insErr) {
-        if (insErr.code === '42703') {
+        if (isMissingStockErr(insErr)) {
           return sendJson(res, { error: 'Kolom stock belum ada di Supabase. Jalankan supabase/migration_stock.sql dulu.' }, 500, ROBOTS_HEADER);
         }
         throw insErr;
@@ -363,7 +367,7 @@ export default async function handler(req, res) {
         .maybeSingle();
 
       if (updErr) {
-        if (updErr.code === '42703') {
+        if (isMissingStockErr(updErr)) {
           return sendJson(res, { error: 'Kolom stock belum ada di Supabase. Jalankan supabase/migration_stock.sql dulu.' }, 500, ROBOTS_HEADER);
         }
         throw updErr;
@@ -400,7 +404,7 @@ export default async function handler(req, res) {
           .eq('id', id)
           .maybeSingle();
         if (curErr) {
-          if (curErr.code === '42703') {
+          if (isMissingStockErr(curErr)) {
             return sendJson(res, { error: 'Kolom stock belum ada di Supabase. Jalankan supabase/migration_stock.sql dulu.' }, 500, ROBOTS_HEADER);
           }
           throw curErr;
@@ -419,7 +423,7 @@ export default async function handler(req, res) {
         .maybeSingle();
 
       if (updErr) {
-        if (updErr.code === '42703') {
+        if (isMissingStockErr(updErr)) {
           return sendJson(res, { error: 'Kolom stock belum ada di Supabase. Jalankan supabase/migration_stock.sql dulu.' }, 500, ROBOTS_HEADER);
         }
         throw updErr;

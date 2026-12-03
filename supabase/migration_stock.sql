@@ -167,3 +167,5 @@ GRANT EXECUTE ON FUNCTION public.create_order(BIGINT, VARCHAR, VARCHAR, VARCHAR,
 
 REVOKE ALL ON FUNCTION public.update_order_status(BIGINT, VARCHAR) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.update_order_status(BIGINT, VARCHAR) TO service_role;
+
+NOTIFY pgrst, 'reload schema';
