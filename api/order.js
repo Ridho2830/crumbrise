@@ -192,10 +192,21 @@ export default async function handler(req, res) {
     }
 
     const productIds = Array.from(requested.keys());
-    const { data: productRows, error: prodErr } = await supabase
+    let { data: productRows, error: prodErr } = await supabase
       .from('products')
-      .select('id, name, price')
+      .select('id, name, price, stock')
       .in('id', productIds);
+
+    let hasStockCol = true;
+    if (prodErr && prodErr.code === '42703') {
+      hasStockCol = false;
+      const fb = await supabase
+        .from('products')
+        .select('id, name, price')
+        .in('id', productIds);
+      productRows = fb.data;
+      prodErr = fb.error;
+    }
 
     if (prodErr) throw prodErr;
 
@@ -208,9 +219,29 @@ export default async function handler(req, res) {
       if (!p) {
         return sendJson(
           res,
-          { error: 'Ada produk yang sudah tidak tersedia. Perbarui keranjang dan coba lagi.' },
-          422
+          { error: 'Ada produk yang sudah tidak tersedia. Perbarui keranjang dan coba lagi.', code: 'INSUFFICIENT_STOCK' },
+          409
         );
+      }
+      if (hasStockCol) {
+        const available = Number(p.stock) || 0;
+        if (available <= 0) {
+          return sendJson(
+            res,
+            { error: `Stok ${p.name} sedang habis.`, code: 'INSUFFICIENT_STOCK' },
+            409
+          );
+        }
+        if (available < quantity) {
+          return sendJson(
+            res,
+            {
+              error: `Stok ${p.name} tinggal ${available} (kamu memesan ${quantity}).`,
+              code: 'INSUFFICIENT_STOCK',
+            },
+            409
+          );
+        }
       }
       orderItems.push({
         product_id: p.id,
@@ -246,6 +277,15 @@ export default async function handler(req, res) {
     });
 
     if (rpcErr) {
+      const msg = String(rpcErr.message || '');
+      if (msg.includes('OUT_OF_STOCK:')) {
+        const clean = msg.split('OUT_OF_STOCK:').slice(1).join('OUT_OF_STOCK:').trim();
+        return sendJson(
+          res,
+          { error: clean || 'Stok produk tidak mencukupi. Periksa kembali keranjangmu.', code: 'INSUFFICIENT_STOCK' },
+          409
+        );
+      }
       console.error('Crumb Rise order creation RPC failed:', rpcErr);
       return sendJson(
         res,

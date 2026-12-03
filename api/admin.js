@@ -22,9 +22,24 @@ import {
   sendJson,
   STATUSES,
   timingSafeEqualStr,
+  truncate,
 } from '../lib/helpers.js';
 
 const ROBOTS_HEADER = { 'X-Robots-Tag': 'noindex, nofollow' };
+
+function sanitizeImagePath(raw) {
+  const s = typeof raw === 'string' ? raw.trim() : '';
+  if (!s) return '';
+  if (/^(img\/|\/img\/|https?:\/\/)/i.test(s)) return truncate(s, 255);
+  return '';
+}
+
+function parseNonNegInt(val, max = 10000000) {
+  if (val === '' || val === null || val === undefined) return null;
+  const n = Number(val);
+  if (!Number.isInteger(n) || n < 0 || n > max) return null;
+  return n;
+}
 
 export default async function handler(req, res) {
   try {
@@ -208,14 +223,226 @@ export default async function handler(req, res) {
         return sendJson(res, { error: 'Status tidak valid.' }, 422, ROBOTS_HEADER);
       }
 
-      const { error: updErr } = await supabase
-        .from('orders')
-        .update({ status })
-        .eq('id', id);
+      const { error: rpcErr } = await supabase.rpc('update_order_status', {
+        p_order_id: id,
+        p_new_status: status,
+      });
 
-      if (updErr) throw updErr;
+      if (rpcErr) {
+        const msg = String(rpcErr.message || '');
+        if (msg.includes('OUT_OF_STOCK:')) {
+          const clean = msg.split('OUT_OF_STOCK:').slice(1).join('OUT_OF_STOCK:').trim();
+          return sendJson(res, { error: clean }, 409, ROBOTS_HEADER);
+        }
+        if (msg.includes('ORDER_NOT_FOUND:')) {
+          return sendJson(res, { error: 'Pesanan tidak ditemukan.' }, 404, ROBOTS_HEADER);
+        }
+        // Fallback jika RPC update_order_status belum dimigrasi
+        if (rpcErr.code === 'PGRST202' || rpcErr.code === '42883') {
+          const { error: updErr } = await supabase
+            .from('orders')
+            .update({ status })
+            .eq('id', id);
+          if (updErr) throw updErr;
+        } else {
+          throw rpcErr;
+        }
+      }
 
       return sendJson(res, { ok: true, id, status }, 200, ROBOTS_HEADER);
+    }
+
+    if (a === 'products') {
+      let { data, error } = await supabase
+        .from('products')
+        .select('id, name, cat, tag, descr, price, stock, emoji, img')
+        .order('id', { ascending: true });
+
+      let needsStockMigration = false;
+      if (error && error.code === '42703') {
+        needsStockMigration = true;
+        const fb = await supabase
+          .from('products')
+          .select('id, name, cat, tag, descr, price, emoji, img')
+          .order('id', { ascending: true });
+        if (fb.error) throw fb.error;
+        data = (fb.data || []).map((p) => ({ ...p, stock: 20 }));
+        error = null;
+      }
+      if (error) throw error;
+
+      const products = (data || []).map((p) => ({
+        ...p,
+        price: Number(p.price) || 0,
+        stock: Number.isFinite(Number(p.stock)) ? Math.max(0, Number(p.stock)) : 0,
+      }));
+      return sendJson(res, { products, needsStockMigration }, 200, ROBOTS_HEADER);
+    }
+
+    if (a === 'product-create') {
+      if (req.method !== 'POST') {
+        return sendJson(res, { error: 'Metode tidak diizinkan.' }, 405, { ...ROBOTS_HEADER, Allow: 'POST' });
+      }
+      const d = await parseBody(req);
+      const name = truncate(typeof d.name === 'string' ? d.name.trim() : '', 100);
+      const cat = truncate(typeof d.cat === 'string' ? d.cat.trim() : '', 60);
+      const tag = truncate(typeof d.tag === 'string' ? d.tag.trim() : '', 80) || 'Menu baru';
+      const descr = truncate(typeof d.descr === 'string' ? d.descr.trim() : '', 500);
+      const price = parseNonNegInt(d.price, 10000000);
+      const stock = parseNonNegInt(d.stock ?? 0, 99999);
+      const img = sanitizeImagePath(d.img);
+      const emoji = truncate(typeof d.emoji === 'string' ? d.emoji.trim() : '', 16);
+
+      if (Array.from(name).length < 2) return sendJson(res, { error: 'Nama produk minimal 2 karakter.' }, 422, ROBOTS_HEADER);
+      if (!cat) return sendJson(res, { error: 'Kategori produk wajib diisi.' }, 422, ROBOTS_HEADER);
+      if (!descr) return sendJson(res, { error: 'Deskripsi singkat produk wajib diisi.' }, 422, ROBOTS_HEADER);
+      if (price === null) return sendJson(res, { error: 'Harga harus berupa bilangan bulat >= 0.' }, 422, ROBOTS_HEADER);
+      if (stock === null) return sendJson(res, { error: 'Stok harus berupa bilangan bulat 0 - 99999.' }, 422, ROBOTS_HEADER);
+      if (d.img && typeof d.img === 'string' && d.img.trim() && !img) {
+        return sendJson(res, { error: 'Path gambar harus diawali img/, /img/, atau https://.' }, 422, ROBOTS_HEADER);
+      }
+
+      const { data: existingIds, error: idErr } = await supabase.from('products').select('id');
+      if (idErr) throw idErr;
+      const used = new Set((existingIds || []).map((r) => r.id));
+      let nextNum = (existingIds || []).length + 1;
+      let newId = `p${nextNum}`;
+      while (used.has(newId)) {
+        nextNum += 1;
+        newId = `p${nextNum}`;
+      }
+
+      const { data: created, error: insErr } = await supabase
+        .from('products')
+        .insert({ id: newId, name, cat, tag, descr, price, stock, emoji, img })
+        .select('id, name, cat, tag, descr, price, stock, emoji, img')
+        .single();
+
+      if (insErr) {
+        if (insErr.code === '42703') {
+          return sendJson(res, { error: 'Kolom stock belum ada di Supabase. Jalankan supabase/migration_stock.sql dulu.' }, 500, ROBOTS_HEADER);
+        }
+        throw insErr;
+      }
+
+      return sendJson(res, { product: created }, 201, ROBOTS_HEADER);
+    }
+
+    if (a === 'product-update') {
+      if (req.method !== 'POST') {
+        return sendJson(res, { error: 'Metode tidak diizinkan.' }, 405, { ...ROBOTS_HEADER, Allow: 'POST' });
+      }
+      const d = await parseBody(req);
+      const id = typeof d.id === 'string' ? d.id.trim() : '';
+      if (!id || !/^[a-z0-9_-]{1,40}$/i.test(id)) {
+        return sendJson(res, { error: 'ID produk tidak valid.' }, 422, ROBOTS_HEADER);
+      }
+
+      const name = truncate(typeof d.name === 'string' ? d.name.trim() : '', 100);
+      const cat = truncate(typeof d.cat === 'string' ? d.cat.trim() : '', 60);
+      const tag = truncate(typeof d.tag === 'string' ? d.tag.trim() : '', 80) || 'Menu';
+      const descr = truncate(typeof d.descr === 'string' ? d.descr.trim() : '', 500);
+      const price = parseNonNegInt(d.price, 10000000);
+      const stock = parseNonNegInt(d.stock, 99999);
+      const img = sanitizeImagePath(d.img);
+
+      if (Array.from(name).length < 2) return sendJson(res, { error: 'Nama produk minimal 2 karakter.' }, 422, ROBOTS_HEADER);
+      if (!cat) return sendJson(res, { error: 'Kategori produk wajib diisi.' }, 422, ROBOTS_HEADER);
+      if (!descr) return sendJson(res, { error: 'Deskripsi produk wajib diisi.' }, 422, ROBOTS_HEADER);
+      if (price === null) return sendJson(res, { error: 'Harga tidak valid.' }, 422, ROBOTS_HEADER);
+      if (stock === null) return sendJson(res, { error: 'Stok harus bilangan bulat 0 - 99999.' }, 422, ROBOTS_HEADER);
+      if (d.img && typeof d.img === 'string' && d.img.trim() && !img) {
+        return sendJson(res, { error: 'Path gambar harus diawali img/, /img/, atau https://.' }, 422, ROBOTS_HEADER);
+      }
+
+      const { data: updated, error: updErr } = await supabase
+        .from('products')
+        .update({ name, cat, tag, descr, price, stock, img })
+        .eq('id', id)
+        .select('id, name, cat, tag, descr, price, stock, emoji, img')
+        .maybeSingle();
+
+      if (updErr) {
+        if (updErr.code === '42703') {
+          return sendJson(res, { error: 'Kolom stock belum ada di Supabase. Jalankan supabase/migration_stock.sql dulu.' }, 500, ROBOTS_HEADER);
+        }
+        throw updErr;
+      }
+      if (!updated) return sendJson(res, { error: 'Produk tidak ditemukan.' }, 404, ROBOTS_HEADER);
+
+      return sendJson(res, { product: updated }, 200, ROBOTS_HEADER);
+    }
+
+    if (a === 'product-stock') {
+      if (req.method !== 'POST') {
+        return sendJson(res, { error: 'Metode tidak diizinkan.' }, 405, { ...ROBOTS_HEADER, Allow: 'POST' });
+      }
+      const d = await parseBody(req);
+      const id = typeof d.id === 'string' ? d.id.trim() : '';
+      if (!id || !/^[a-z0-9_-]{1,40}$/i.test(id)) {
+        return sendJson(res, { error: 'ID produk tidak valid.' }, 422, ROBOTS_HEADER);
+      }
+
+      let nextStock = null;
+      if (d.stock !== undefined) {
+        nextStock = parseNonNegInt(d.stock, 99999);
+        if (nextStock === null) {
+          return sendJson(res, { error: 'Stok harus bilangan bulat 0 - 99999.' }, 422, ROBOTS_HEADER);
+        }
+      } else if (d.delta !== undefined) {
+        const delta = Number(d.delta);
+        if (!Number.isInteger(delta) || delta < -9999 || delta > 9999) {
+          return sendJson(res, { error: 'Perubahan stok tidak valid.' }, 422, ROBOTS_HEADER);
+        }
+        const { data: cur, error: curErr } = await supabase
+          .from('products')
+          .select('stock')
+          .eq('id', id)
+          .maybeSingle();
+        if (curErr) {
+          if (curErr.code === '42703') {
+            return sendJson(res, { error: 'Kolom stock belum ada di Supabase. Jalankan supabase/migration_stock.sql dulu.' }, 500, ROBOTS_HEADER);
+          }
+          throw curErr;
+        }
+        if (!cur) return sendJson(res, { error: 'Produk tidak ditemukan.' }, 404, ROBOTS_HEADER);
+        nextStock = Math.max(0, Math.min(99999, (Number(cur.stock) || 0) + delta));
+      } else {
+        return sendJson(res, { error: 'Masukkan nilai stok atau perubahan stok.' }, 422, ROBOTS_HEADER);
+      }
+
+      const { data: updated, error: updErr } = await supabase
+        .from('products')
+        .update({ stock: nextStock })
+        .eq('id', id)
+        .select('id, name, cat, tag, descr, price, stock, emoji, img')
+        .maybeSingle();
+
+      if (updErr) {
+        if (updErr.code === '42703') {
+          return sendJson(res, { error: 'Kolom stock belum ada di Supabase. Jalankan supabase/migration_stock.sql dulu.' }, 500, ROBOTS_HEADER);
+        }
+        throw updErr;
+      }
+      if (!updated) return sendJson(res, { error: 'Produk tidak ditemukan.' }, 404, ROBOTS_HEADER);
+
+      return sendJson(res, { product: updated }, 200, ROBOTS_HEADER);
+    }
+
+    if (a === 'product-delete') {
+      if (req.method !== 'POST') {
+        return sendJson(res, { error: 'Metode tidak diizinkan.' }, 405, { ...ROBOTS_HEADER, Allow: 'POST' });
+      }
+      const d = await parseBody(req);
+      const id = typeof d.id === 'string' ? d.id.trim() : '';
+      if (!id || !/^[a-z0-9_-]{1,40}$/i.test(id)) {
+        return sendJson(res, { error: 'ID produk tidak valid.' }, 422, ROBOTS_HEADER);
+      }
+
+      const { error: delErr } = await supabase.from('products').delete().eq('id', id);
+      if (delErr) throw delErr;
+
+      return sendJson(res, { ok: true, id }, 200, ROBOTS_HEADER);
     }
 
     return sendJson(res, { error: 'Permintaan tidak dikenal.' }, 400, ROBOTS_HEADER);

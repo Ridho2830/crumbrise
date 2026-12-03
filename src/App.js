@@ -54,7 +54,12 @@ window.CR = (() => {
     }
     const result = await response.json().catch(() => null);
     if (!result) throw new Error('Server API belum aktif atau memberikan respons yang tidak valid.');
-    if (!response.ok) throw new Error(result.error || 'Terjadi kesalahan, silakan coba lagi.');
+    if (!response.ok) {
+      const err = new Error(result.error || 'Terjadi kesalahan, silakan coba lagi.');
+      err.status = response.status;
+      err.code = result.code || '';
+      throw err;
+    }
     return result;
   }
 
@@ -111,6 +116,7 @@ window.CR = (() => {
       ? `<img src="${esc(src)}" alt="${esc(p.name)}" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'ph t-${toneOf(p)}'}))">`
       : `<div class="ph t-${toneOf(p)}">${cookieSvg(p)}</div>`;
   };
+  const stockOf = p => Math.max(0, Number(p?.stock ?? 0));
   const qty = id => S.cart[id] || 0;
   const items = () => Object.entries(S.cart)
     .map(([id, quantity]) => ({ ...S.products.find(product => product.id === id), qty: quantity }))
@@ -119,10 +125,13 @@ window.CR = (() => {
   const count = () => items().reduce((sum, item) => sum + item.qty, 0);
 
   function stepper(id, compact) {
+    const product = S.products.find(item => item.id === id);
+    const max = product ? Math.min(stockOf(product), 50) : 50;
+    const atMax = qty(id) >= max;
     return `<div class="stepper">
       <button type="button" data-act="dec" data-id="${esc(id)}" aria-label="Kurangi jumlah">${ic('minus')}</button>
       <b aria-live="polite">${qty(id)}</b>
-      <button type="button" data-act="inc" data-id="${esc(id)}" aria-label="Tambah jumlah">${ic('plus')}</button>
+      <button type="button" data-act="inc" data-id="${esc(id)}" class="${atMax ? 'maxed' : ''}" aria-label="Tambah jumlah">${ic('plus')}</button>
     </div>`;
   }
 
@@ -155,10 +164,60 @@ window.CR = (() => {
   }
 
   function setQty(id, quantity) {
+    const product = S.products.find(item => item.id === id);
+    const avail = product ? stockOf(product) : 0;
     const added = quantity > qty(id);
-    if (quantity <= 0) delete S.cart[id];
-    else S.cart[id] = Math.min(quantity, 50);
+    if (quantity <= 0) {
+      delete S.cart[id];
+      saveCart(false);
+      return;
+    }
+    if (!product || avail <= 0) {
+      delete S.cart[id];
+      saveCart(false);
+      toast(`Stok ${product ? product.name : 'produk'} sedang habis.`, 'err');
+      return;
+    }
+    const max = Math.min(avail, 50);
+    if (quantity > max) {
+      S.cart[id] = max;
+      saveCart(false);
+      toast(avail < 50 ? `Stok ${product.name} tinggal ${avail}.` : 'Maksimal 50 per jenis menu.', 'err');
+      return;
+    }
+    S.cart[id] = quantity;
     saveCart(added);
+  }
+
+  function syncCartWithStock(showNotice = true) {
+    if (!S.products.length) return false;
+    const byId = new Map(S.products.map(p => [p.id, p]));
+    let changed = false;
+    const notices = [];
+    for (const [id, q] of Object.entries({ ...S.cart })) {
+      const p = byId.get(id);
+      const avail = p ? stockOf(p) : 0;
+      if (!p || avail <= 0) {
+        delete S.cart[id];
+        changed = true;
+        if (p) notices.push(`Stok ${p.name} habis dan dihapus dari keranjang.`);
+      } else if (q > avail) {
+        S.cart[id] = Math.min(avail, 50);
+        changed = true;
+        notices.push(`Stok ${p.name} tinggal ${avail}, jumlah di keranjang disesuaikan.`);
+      }
+    }
+    if (changed) {
+      try { localStorage.setItem('cr_cart', JSON.stringify(S.cart)); } catch (e) {}
+      if (showNotice && notices.length) toast(notices[0], 'err');
+    }
+    return changed;
+  }
+
+  async function refreshProducts() {
+    const res = await api('/api/products');
+    S.products = res.products;
+    S.deliveryFee = Number(res.deliveryFee) || S.deliveryFee;
   }
 
   function clearCart() {
@@ -317,13 +376,20 @@ window.CR = (() => {
       `<button class="chip" type="button" data-category="${esc(category)}" aria-pressed="${S.category === category}">${esc(category)}</button>`
     ).join('');
     const visible = S.category === 'Semua' ? S.products : S.products.filter(product => product.cat === S.category);
-    grid.innerHTML = visible.length ? visible.map(product => `<article class="card">
+    grid.innerHTML = visible.length ? visible.map(product => {
+      const stock = stockOf(product);
+      const soldOut = stock <= 0;
+      const stockText = soldOut ? 'Habis' : (stock <= 5 ? `Sisa ${stock}` : `Stok ${stock}`);
+      return `<article class="card${soldOut ? ' soldout' : ''}">
       <div class="thumb">
-        <span class="sticker">${esc(product.tag)}</span>
+        <span class="sticker">${soldOut ? 'Stok habis' : esc(product.tag)}</span>
         ${thumbHtml(product)}
       </div>
       <div class="card-body">
-        <p class="card-cat">${esc(product.cat)}</p>
+        <div class="card-meta">
+          <p class="card-cat">${esc(product.cat)}</p>
+          <span class="stock-pill ${soldOut ? 'out' : (stock <= 5 ? 'low' : '')}">${stockText}</span>
+        </div>
         <h3>${esc(product.name)}</h3>
         <p class="card-desc">${esc(product.descr)}</p>
         <div class="card-foot">
@@ -331,7 +397,8 @@ window.CR = (() => {
           <span data-stepper="${esc(product.id)}">${productStepper(product)}</span>
         </div>
       </div>
-    </article>`).join('') : '<p class="empty">Menu belum tersedia.</p>';
+    </article>`;
+    }).join('') : '<p class="empty">Menu belum tersedia.</p>';
     const marquee = $('#cr-marquee');
     if (marquee && S.products.length) {
       const names = S.products.map(p => `<span>${esc(p.name)}</span>`).join('');
@@ -340,6 +407,9 @@ window.CR = (() => {
   }
 
   function productStepper(product) {
+    if (stockOf(product) <= 0) {
+      return '<button class="btn add soldout-btn" type="button" disabled>Stok habis</button>';
+    }
     return qty(product.id)
       ? stepper(product.id)
       : `<button class="btn add" type="button" data-act="inc" data-id="${esc(product.id)}">${ic('plus')}Tambah</button>`;
@@ -432,19 +502,27 @@ window.CR = (() => {
     try { return JSON.parse(localStorage.getItem('cr_guest')) || {}; } catch (e) { return {}; }
   }
 
+  function checkoutMenuPickerHtml() {
+    if (!S.products.length) return '<p style="color:var(--ink-2)">Memuat daftar menu...</p>';
+    return `<div class="co-pick">${S.products.map(p => {
+      const stock = stockOf(p);
+      const soldOut = stock <= 0;
+      const stockText = soldOut ? 'Habis' : (stock <= 5 ? `Sisa ${stock}` : `Stok ${stock}`);
+      return `<div class="co-item ${qty(p.id) ? 'on' : ''} ${soldOut ? 'soldout' : ''}" data-pick="${esc(p.id)}">
+          <div class="lt">${thumbHtml(p)}</div>
+          <div class="co-info"><b>${esc(p.name)}</b><span>${rp(p.price)} &middot; <em class="co-stock ${soldOut ? 'out' : (stock <= 5 ? 'low' : '')}">${stockText}</em></span></div>
+          <span data-stepper="${esc(p.id)}">${productStepper(p)}</span>
+        </div>`;
+    }).join('')}</div>`;
+  }
+
   function renderCheckout() {
     const container = $('#cr-page-content');
     if (container.dataset.done) return;
     const u = S.user;
     const mem = guestMemory();
     const savedAddr = u && u.address ? u.address : '';
-    const menuPicker = S.products.length
-      ? `<div class="co-pick">${S.products.map(p => `<div class="co-item ${qty(p.id) ? 'on' : ''}" data-pick="${esc(p.id)}">
-          <div class="lt">${thumbHtml(p)}</div>
-          <div class="co-info"><b>${esc(p.name)}</b><span>${rp(p.price)}</span></div>
-          <span data-stepper="${esc(p.id)}">${productStepper(p)}</span>
-        </div>`).join('')}</div>`
-      : '<p style="color:var(--ink-2)">Memuat daftar menu...</p>';
+    const menuPicker = `<div id="cr-co-pick-wrap">${checkoutMenuPickerHtml()}</div>`;
     const whoBlock = u
       ? `<div class="who"><div><b>${esc(u.name)}</b><span>+${esc(u.phone)}</span></div>
           <button type="button" class="link" id="cr-switchacc">Bukan kamu? Keluar</button></div>
@@ -614,10 +692,23 @@ window.CR = (() => {
       }
       clearCart();
       renderDone(result, data, snapshot);
+      refreshProducts().then(() => renderProducts()).catch(() => {});
     } catch (error) {
+      if (error.status === 409 || error.code === 'INSUFFICIENT_STOCK') {
+        try {
+          await refreshProducts();
+          syncCartWithStock(false);
+          const pickWrap = $('#cr-co-pick-wrap');
+          if (pickWrap) pickWrap.innerHTML = checkoutMenuPickerHtml();
+          renderProducts();
+          renderCart();
+          updateCheckoutSummary();
+        } catch (e) {}
+      }
       const errorElement = $('#cr-checkout-error');
       errorElement.textContent = error.message;
       errorElement.classList.remove('hidden');
+      errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
       button.disabled = false;
     }
   }
@@ -798,6 +889,7 @@ window.CR = (() => {
     if (prodRes.status === 'fulfilled') {
       S.products = prodRes.value.products;
       S.deliveryFee = Number(prodRes.value.deliveryFee) || S.deliveryFee;
+      syncCartWithStock(true);
     } else {
       toast(prodRes.reason.message, 'err');
     }

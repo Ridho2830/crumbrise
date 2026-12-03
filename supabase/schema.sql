@@ -19,9 +19,14 @@ CREATE TABLE IF NOT EXISTS public.products (
     tag VARCHAR(80) NOT NULL,
     descr TEXT NOT NULL,
     price INTEGER NOT NULL CHECK (price >= 0),
+    stock INTEGER NOT NULL DEFAULT 20 CHECK (stock >= 0),
     emoji VARCHAR(16) NOT NULL DEFAULT '',
     img VARCHAR(255) NOT NULL DEFAULT ''
 );
+
+-- Pastikan kolom stock ada jika tabel products sudah dibuat sebelumnya
+ALTER TABLE public.products
+    ADD COLUMN IF NOT EXISTS stock INTEGER NOT NULL DEFAULT 20 CHECK (stock >= 0);
 
 -- 3. Tabel Pesanan
 CREATE TABLE IF NOT EXISTS public.orders (
@@ -63,13 +68,13 @@ CREATE TABLE IF NOT EXISTS public.rate_limits (
     reset_at TIMESTAMPTZ NOT NULL
 );
 
--- 6. Seed Data Produk Awal (idempotent, aman dijalankan ulang)
-INSERT INTO public.products (id, name, cat, tag, descr, price, emoji, img)
+-- 6. Seed Data Produk Awal (idempotent, tidak menimpa stok yang sudah diubah admin)
+INSERT INTO public.products (id, name, cat, tag, descr, price, stock, emoji, img)
 VALUES
-    ('p1', 'Scoopable Cookies',   'Cookies',   'Best seller',            'Cookies lembut yang dipanggang setiap hari.',       13000, '🍪', 'img/scoopable-cookies.jpg'),
-    ('p2', 'Sourdough Choco',     'Sourdough', 'Pecinta cokelat',        'Sourdough cookies dengan cokelat yang melimpah.',   20000, '🍫', 'img/sourdough-choco.jpg'),
-    ('p3', 'Sourdough Cranberry', 'Sourdough', 'Segar & gurih',          'Sourdough cookies cranberry dengan sentuhan keju.', 23000, '🍒', 'img/sourdough-cranberry.jpg'),
-    ('p4', 'Cold Milkbun',        'Roti',      'Favorit sepanjang masa', 'Roti susu dingin yang lembut.',                     25000, '🥛', 'img/milkbun.jpg')
+    ('p1', 'Scoopable Cookies',   'Cookies',   'Best seller',            'Cookies lembut yang dipanggang setiap hari.',       13000, 20, '🍪', 'img/scoopable-cookies.jpg'),
+    ('p2', 'Sourdough Choco',     'Sourdough', 'Pecinta cokelat',        'Sourdough cookies dengan cokelat yang melimpah.',   20000, 20, '🍫', 'img/sourdough-choco.jpg'),
+    ('p3', 'Sourdough Cranberry', 'Sourdough', 'Segar & gurih',          'Sourdough cookies cranberry dengan sentuhan keju.', 23000, 20, '🍒', 'img/sourdough-cranberry.jpg'),
+    ('p4', 'Cold Milkbun',        'Roti',      'Favorit sepanjang masa', 'Roti susu dingin yang lembut.',                     25000, 20, '🥛', 'img/milkbun.jpg')
 ON CONFLICT (id) DO UPDATE SET
     name  = EXCLUDED.name,
     cat   = EXCLUDED.cat,
@@ -79,7 +84,7 @@ ON CONFLICT (id) DO UPDATE SET
     emoji = EXCLUDED.emoji,
     img   = EXCLUDED.img;
 
--- 7. Fungsi Transaksi Atomik Pembuatan Pesanan
+-- 7. Fungsi Transaksi Atomik Pembuatan Pesanan (dengan validasi & pengurangan stok)
 CREATE OR REPLACE FUNCTION public.create_order(
     p_user_id BIGINT,
     p_guest_name VARCHAR,
@@ -103,7 +108,42 @@ AS $$
 DECLARE
     v_order_id BIGINT;
     v_item JSONB;
+    v_pid VARCHAR(40);
+    v_qty INTEGER;
+    v_prod_name VARCHAR(100);
+    v_prod_stock INTEGER;
 BEGIN
+    -- Kunci baris produk secara terurut (cegah deadlock) lalu cek & kurangi stok secara atomik
+    FOR v_item IN
+        SELECT elem
+        FROM jsonb_array_elements(p_items) AS elem
+        ORDER BY elem->>'product_id'
+    LOOP
+        v_pid := v_item->>'product_id';
+        v_qty := (v_item->>'qty')::INTEGER;
+
+        SELECT name, stock INTO v_prod_name, v_prod_stock
+        FROM public.products
+        WHERE id = v_pid
+        FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'OUT_OF_STOCK:Produk "%" sudah tidak tersedia.', COALESCE(v_item->>'name', v_pid);
+        END IF;
+
+        IF v_prod_stock <= 0 THEN
+            RAISE EXCEPTION 'OUT_OF_STOCK:Stok % sedang habis.', v_prod_name;
+        END IF;
+
+        IF v_prod_stock < v_qty THEN
+            RAISE EXCEPTION 'OUT_OF_STOCK:Stok % tinggal % (kamu memesan %).', v_prod_name, v_prod_stock, v_qty;
+        END IF;
+
+        UPDATE public.products
+        SET stock = stock - v_qty
+        WHERE id = v_pid;
+    END LOOP;
+
     INSERT INTO public.orders (
         user_id, guest_name, guest_phone, method, address,
         pickup, pay, note, total, delivery_fee, status
@@ -136,7 +176,78 @@ BEGIN
 END;
 $$;
 
--- 8. Fungsi Statistik Admin (berdasarkan timezone WITA / Kota Mataram)
+-- 8. Fungsi Ubah Status Pesanan Atomik (otomatis kembalikan stok jika Dibatalkan)
+CREATE OR REPLACE FUNCTION public.update_order_status(
+    p_order_id BIGINT,
+    p_new_status VARCHAR
+)
+RETURNS VOID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_old_status VARCHAR(80);
+    v_row RECORD;
+    v_prod_name VARCHAR(100);
+    v_prod_stock INTEGER;
+BEGIN
+    SELECT status INTO v_old_status
+    FROM public.orders
+    WHERE id = p_order_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'ORDER_NOT_FOUND:Pesanan tidak ditemukan.';
+    END IF;
+
+    IF v_old_status = p_new_status THEN
+        RETURN;
+    END IF;
+
+    -- Jika dibatalkan, kembalikan stok ke tabel products
+    IF v_old_status <> 'Dibatalkan' AND p_new_status = 'Dibatalkan' THEN
+        FOR v_row IN
+            SELECT product_id, qty
+            FROM public.order_items
+            WHERE order_id = p_order_id
+            ORDER BY product_id
+        LOOP
+            UPDATE public.products
+            SET stock = stock + v_row.qty
+            WHERE id = v_row.product_id;
+        END LOOP;
+    -- Jika diaktifkan kembali dari Dibatalkan, cek & kurangi stok lagi
+    ELSIF v_old_status = 'Dibatalkan' AND p_new_status <> 'Dibatalkan' THEN
+        FOR v_row IN
+            SELECT product_id, name, qty
+            FROM public.order_items
+            WHERE order_id = p_order_id
+            ORDER BY product_id
+        LOOP
+            SELECT name, stock INTO v_prod_name, v_prod_stock
+            FROM public.products
+            WHERE id = v_row.product_id
+            FOR UPDATE;
+
+            IF FOUND THEN
+                IF v_prod_stock < v_row.qty THEN
+                    RAISE EXCEPTION 'OUT_OF_STOCK:Stok % tinggal %, tidak cukup untuk mengaktifkan pesanan ini (%).', v_prod_name, v_prod_stock, v_row.qty;
+                END IF;
+                UPDATE public.products
+                SET stock = stock - v_row.qty
+                WHERE id = v_row.product_id;
+            END IF;
+        END LOOP;
+    END IF;
+
+    UPDATE public.orders
+    SET status = p_new_status
+    WHERE id = p_order_id;
+END;
+$$;
+
+-- 9. Fungsi Statistik Admin (berdasarkan timezone WITA / Kota Mataram)
 CREATE OR REPLACE FUNCTION public.get_admin_stats()
 RETURNS TABLE (
     today_orders BIGINT,
@@ -163,7 +274,7 @@ AS $$
         (SELECT COUNT(*) FROM public.customers)::BIGINT AS customers;
 $$;
 
--- 9. Row Level Security (RLS)
+-- 10. Row Level Security (RLS)
 -- Semua query aplikasi lewat Vercel Serverless Functions (service_role).
 -- Aktifkan RLS tanpa policy publik agar data pelanggan & pesanan tidak bisa diakses lewat anon key.
 ALTER TABLE public.customers   ENABLE ROW LEVEL SECURITY;
@@ -175,6 +286,9 @@ ALTER TABLE public.rate_limits ENABLE ROW LEVEL SECURITY;
 -- Batasi eksekusi fungsi RPC hanya untuk service_role (backend Vercel)
 REVOKE ALL ON FUNCTION public.create_order(BIGINT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, INTEGER, VARCHAR, JSONB, BOOLEAN) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_order(BIGINT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, BIGINT, INTEGER, VARCHAR, JSONB, BOOLEAN) TO service_role;
+
+REVOKE ALL ON FUNCTION public.update_order_status(BIGINT, VARCHAR) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.update_order_status(BIGINT, VARCHAR) TO service_role;
 
 REVOKE ALL ON FUNCTION public.get_admin_stats() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_admin_stats() TO service_role;
