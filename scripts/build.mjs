@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { transform } from 'esbuild';
+import { GUARD_SCRIPT } from '../lib/guard.js';
 
 const ROOT = process.cwd();
 const SRC = path.join(ROOT, 'src');
@@ -53,8 +54,8 @@ async function build() {
   });
   const minCss = cssResult.code.trim();
 
-  // 3. Minify & mangle JS (no sourcemap, no comments, single line)
-  const rawJs = fs.readFileSync(path.join(SRC, 'App.js'), 'utf8');
+  // 3. Minify & mangle JS (no sourcemap, no comments, single line) + anti-inspect guard
+  const rawJs = `${GUARD_SCRIPT}\n${fs.readFileSync(path.join(SRC, 'App.js'), 'utf8')}`;
   const jsResult = await transform(rawJs, {
     loader: 'js',
     minify: true,

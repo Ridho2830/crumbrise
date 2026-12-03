@@ -36,8 +36,11 @@ body {
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   overflow-x: clip;
+  -webkit-user-select: none;
+  user-select: none;
 }
-img { max-width: 100%; display: block; }
+input, textarea, select, [contenteditable], .ticket-num { -webkit-user-select: text; user-select: text; }
+img { max-width: 100%; display: block; -webkit-user-drag: none; }
 a { color: inherit; }
 button, a, input, select, textarea { touch-action: manipulation; }
 h1, h2, h3, h4 {

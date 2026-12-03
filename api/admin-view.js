@@ -1,13 +1,15 @@
 import { isAdminSession } from '../lib/session.js';
 import { adminUsesDefaultPassword, STATUSES } from '../lib/helpers.js';
+import { GUARD_SCRIPT } from '../lib/guard.js';
 
 const ADMIN_CSS = [
   "@font-face{font-family:'Fraunces';src:url('/fonts/fraunces-latin-full-normal.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}",
   "@font-face{font-family:'Figtree';src:url('/fonts/figtree-latin-wght-normal.woff2') format('woff2');font-weight:300 900;font-style:normal;font-display:swap}",
   ":root{--flour:#faf7f2;--linen:#f1eae0;--surface:#ffffff;--espresso:#231812;--ink-2:#594a3f;--ink-3:#7d6d60;--crust:#9e5a27;--crust-d:#7e441a;--crust-soft:#f7ece1;--border:rgba(35,24,18,.12);--border-s:rgba(35,24,18,.24);--serif:'Fraunces',Georgia,serif;--sans:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;--r:18px;--rs:10px}",
   "*,*::before,*::after{box-sizing:border-box}",
-  "body{margin:0;font-family:var(--sans);font-size:1rem;line-height:1.58;color:var(--espresso);background:var(--flour);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:clip}",
-  "button,a,input,select{touch-action:manipulation}img{max-width:100%;display:block}a{color:inherit}p{margin:0}",
+  "body{margin:0;font-family:var(--sans);font-size:1rem;line-height:1.58;color:var(--espresso);background:var(--flour);-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:clip;-webkit-user-select:none;user-select:none}",
+  "input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text}",
+  "button,a,input,select{touch-action:manipulation}img{max-width:100%;display:block;-webkit-user-drag:none}a{color:inherit}p{margin:0}",
   "h1,h2,h3{font-family:var(--serif);font-variation-settings:'SOFT' 60,'opsz' 72;font-weight:560;line-height:1.1;letter-spacing:-.02em;margin:0}",
   ":focus-visible{outline:2px solid var(--crust);outline-offset:3px;border-radius:6px}",
   ".hidden{display:none!important}",
@@ -60,7 +62,7 @@ const ADMIN_CSS = [
 ].join('');
 
 function shell(bodyHtml, scriptJs, showLogout = false) {
-  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Panel Admin | Crumb Rise</title><link rel="icon" href="/Logo%20crumb%20rise.png"><style>${ADMIN_CSS}</style></head><body data-page="admin"><header class="ad-top"><div class="wrap"><span class="brand"><img src="/Logo%20crumb%20rise.png" alt=""><b>Crumb<i>Rise</i></b></span><span class="tagline">Panel admin</span>${showLogout ? '<button id="ad-out" class="btn btn-sm btn-soft" type="button">Keluar</button>' : ''}</div></header><main class="wrap ad-wrap">${bodyHtml}</main><div id="cr-toasts"></div><script>${scriptJs}</script></body></html>`;
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Panel Admin | Crumb Rise</title><link rel="icon" href="/Logo%20crumb%20rise.png"><style>${ADMIN_CSS}</style></head><body data-page="admin"><header class="ad-top"><div class="wrap"><span class="brand"><img src="/Logo%20crumb%20rise.png" alt=""><b>Crumb<i>Rise</i></b></span><span class="tagline">Panel admin</span>${showLogout ? '<button id="ad-out" class="btn btn-sm btn-soft" type="button">Keluar</button>' : ''}</div></header><main class="wrap ad-wrap">${bodyHtml}</main><div id="cr-toasts"></div><script>${GUARD_SCRIPT}${scriptJs}</script></body></html>`;
 }
 
 function renderLoginPage() {
