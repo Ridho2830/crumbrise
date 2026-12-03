@@ -142,9 +142,8 @@ window.CR = (() => {
       const b = $('#cr-cartbtn');
       b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump');
     }
-    if (page() === 'checkout') {
-      if (items().length) updateCheckoutSummary();
-      else renderCheckout();
+    if (page() === 'checkout' && !$('#cr-page-content')?.dataset.done) {
+      updateCheckoutSummary();
     }
     if (focusTarget) {
       const [action, id] = focusTarget;
@@ -436,15 +435,17 @@ window.CR = (() => {
 
   function renderCheckout() {
     const container = $('#cr-page-content');
-    if (!items().length && !container.dataset.done) {
-      container.innerHTML = `<section class="panel done"><h1>Keranjang masih kosong</h1>
-        <p style="margin-top:.8rem;color:var(--ink-2)">Pilih menu sebelum melanjutkan checkout.</p>
-        <a class="btn" style="margin-top:1.4rem" href="index.html#menu">Lihat menu</a></section>`;
-      return;
-    }
+    if (container.dataset.done) return;
     const u = S.user;
     const mem = guestMemory();
     const savedAddr = u && u.address ? u.address : '';
+    const menuPicker = S.products.length
+      ? `<div class="co-pick">${S.products.map(p => `<div class="co-item ${qty(p.id) ? 'on' : ''}" data-pick="${esc(p.id)}">
+          <div class="lt">${thumbHtml(p)}</div>
+          <div class="co-info"><b>${esc(p.name)}</b><span>${rp(p.price)}</span></div>
+          <span data-stepper="${esc(p.id)}">${productStepper(p)}</span>
+        </div>`).join('')}</div>`
+      : '<p style="color:var(--ink-2)">Memuat daftar menu...</p>';
     const whoBlock = u
       ? `<div class="who"><div><b>${esc(u.name)}</b><span>+${esc(u.phone)}</span></div>
           <button type="button" class="link" id="cr-switchacc">Bukan kamu? Keluar</button></div>
@@ -469,15 +470,19 @@ window.CR = (() => {
               <button type="button" class="btn btn-line" id="cr-coreg">Daftar akun baru</button>
             </div>`}`;
 
-    container.innerHTML = `<div class="page-title"><p class="eyebrow">satu langkah lagi</p><h1>Checkout pesanan</h1></div>
+    container.innerHTML = `<div class="page-title"><p class="eyebrow">pesan langsung tanpa login</p><h1>Checkout pesanan</h1></div>
       <div class="co">
         <form id="cr-checkoutform" novalidate>
+          <section id="cr-co-menu" class="panel">
+            <div class="stepno"><i>1</i><h2>Pilih menu pesanan</h2></div>
+            ${menuPicker}
+          </section>
           <section class="panel">
-            <div class="stepno"><i>1</i><h2>Siapa yang memesan</h2></div>
+            <div class="stepno"><i>2</i><h2>Siapa yang memesan</h2></div>
             ${whoBlock}
           </section>
           <section class="panel">
-            <div class="stepno"><i>2</i><h2>Cara menerima pesanan</h2></div>
+            <div class="stepno"><i>3</i><h2>Cara menerima pesanan</h2></div>
             <div class="opts two">
               <label class="opt"><input type="radio" name="method" value="ambil" ${coMethod === 'ambil' ? 'checked' : ''}><span class="dot"></span><span><b>Ambil di toko</b><small>Waktu pengambilan kami konfirmasi lewat WhatsApp.</small></span></label>
               <label class="opt"><input type="radio" name="method" value="antar" ${coMethod === 'antar' ? 'checked' : ''}><span class="dot"></span><span><b>Antar</b><small>Kota Mataram, ongkir ${rp(S.deliveryFee)}.</small></span></label>
@@ -495,7 +500,7 @@ window.CR = (() => {
             </label>
           </section>
           <section class="panel">
-            <div class="stepno"><i>3</i><h2>Cara pembayaran</h2></div>
+            <div class="stepno"><i>4</i><h2>Cara pembayaran</h2></div>
             <div class="opts two">
               <label class="opt"><input type="radio" name="pay" value="qris" checked><span class="dot"></span><span><b>QRIS</b><small>Kode QR muncul setelah pesanan dibuat.</small></span></label>
               <label class="opt"><input type="radio" name="pay" value="cash"><span class="dot"></span><span><b>Tunai</b><small>Bayar saat mengambil atau menerima pesanan.</small></span></label>
@@ -514,7 +519,7 @@ window.CR = (() => {
           <h2 id="cr-summarytitle">Ringkasan pesanan</h2>
           <ul id="cr-summaryitems"></ul>
           <p class="tot"><span>Total</span><span id="cr-summarytotal" class="price"></span></p>
-          <a href="index.html#menu" class="link" style="display:inline-block;margin-top:1rem;font-size:.92rem">Tambah menu lain</a>
+          <a href="index.html#menu" class="link" style="display:inline-block;margin-top:1rem;font-size:.92rem">Lihat detail katalog</a>
         </aside>
       </div>`;
     updateCheckoutSummary();
@@ -547,7 +552,17 @@ window.CR = (() => {
   function updateCheckoutSummary() {
     const summary = $('#cr-summaryitems');
     if (!summary) return;
-    const lines = items().map(recapLine);
+    document.querySelectorAll('[data-pick]').forEach(el => {
+      el.classList.toggle('on', qty(el.dataset.pick) > 0);
+    });
+    const current = items();
+    if (!current.length) {
+      summary.innerHTML = '<li class="empty-recap">Belum ada menu dipilih. Pilih minimal 1 menu di langkah 1.</li>';
+      $('#cr-summarytotal').textContent = rp(0);
+      $('#cr-checkouttotal').textContent = rp(0);
+      return;
+    }
+    const lines = current.map(recapLine);
     const method = $('#cr-checkoutform input[name="method"]:checked')?.value;
     const deliveryFee = method === 'antar' ? S.deliveryFee : 0;
     if (deliveryFee) lines.push(`<li class="fee"><span>Ongkir &middot; Kota Mataram</span><b>${rp(deliveryFee)}</b></li>`);
@@ -559,6 +574,13 @@ window.CR = (() => {
   async function submitCheckout(event) {
     event.preventDefault();
     const form = event.currentTarget;
+    if (!items().length) {
+      const err = $('#cr-checkout-error');
+      err.textContent = 'Pilih minimal 1 menu dulu sebelum membuat pesanan.';
+      err.classList.remove('hidden');
+      $('#cr-co-menu')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (!S.user && coMode === 'member') {
       openAuth(() => renderCheckout());
       return;
@@ -758,18 +780,20 @@ window.CR = (() => {
   }
   async function init() {
     mount();
-    try {
-      const response = await api('/api/products');
-      S.products = response.products;
-      S.deliveryFee = Number(response.deliveryFee) || S.deliveryFee;
-    } catch (error) {
-      toast(error.message, 'err');
+    const [prodRes, authRes] = await Promise.allSettled([
+      api('/api/products'),
+      api('/api/auth?a=me'),
+    ]);
+    if (prodRes.status === 'fulfilled') {
+      S.products = prodRes.value.products;
+      S.deliveryFee = Number(prodRes.value.deliveryFee) || S.deliveryFee;
+    } else {
+      toast(prodRes.reason.message, 'err');
     }
-    try {
-      const response = await api('/api/auth?a=me');
-      S.user = response.user;
-    } catch (error) {
-      toast(error.message, 'err');
+    if (authRes.status === 'fulfilled') {
+      S.user = authRes.value.user;
+    } else {
+      toast(authRes.reason.message, 'err');
     }
     renderUser();
     renderProducts();

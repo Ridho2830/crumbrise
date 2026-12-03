@@ -5,6 +5,7 @@ import {
   ConfigError,
   getQuery,
   hashPassword,
+  isSameOrigin,
   normalizePhone,
   parseBody,
   sendJson,
@@ -14,6 +15,9 @@ import {
 
 export default async function handler(req, res) {
   try {
+    if (req.method === 'POST' && !isSameOrigin(req)) {
+      return sendJson(res, { error: 'Permintaan lintas origin tidak diizinkan.' }, 403);
+    }
     const supabase = getSupabase();
     const query = getQuery(req);
     const a = String(query.a || '');

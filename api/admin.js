@@ -16,6 +16,7 @@ import {
   escapeLikePattern,
   getClientIp,
   getQuery,
+  isSameOrigin,
   parseBody,
   quotePostgrestValue,
   sendJson,
@@ -27,6 +28,9 @@ const ROBOTS_HEADER = { 'X-Robots-Tag': 'noindex, nofollow' };
 
 export default async function handler(req, res) {
   try {
+    if (req.method === 'POST' && !isSameOrigin(req)) {
+      return sendJson(res, { error: 'Permintaan lintas origin tidak diizinkan.' }, 403, ROBOTS_HEADER);
+    }
     const query = getQuery(req);
     const a = String(query.a || '');
     const isAdmin = isAdminSession(req);

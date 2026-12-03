@@ -15,10 +15,15 @@ export default async function handler(req, res) {
 
     if (error) throw error;
 
-    return sendJson(res, {
-      products: data || [],
-      deliveryFee: DELIVERY_FEE,
-    });
+    return sendJson(
+      res,
+      {
+        products: data || [],
+        deliveryFee: DELIVERY_FEE,
+      },
+      200,
+      { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' }
+    );
   } catch (err) {
     console.error('Crumb Rise /api/products failed:', err);
     const msg =
