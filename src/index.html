@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Pesan cookies, Sourdough, dan Cold Milkbun Crumb Rise. Ambil di toko atau diantar ke seluruh Kota Mataram.">
-  <meta name="theme-color" content="#fbf3e2">
+  <meta name="theme-color" content="#faf7f2">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Crumb Rise | Cookies, Sourdough & Cold Milkbun">
   <meta property="og:description" content="Cookies lembut, Sourdough, dan Cold Milkbun buatan Crumb Rise. Pesan langsung tanpa akun — ambil di toko atau diantar ke Kota Mataram.">
@@ -21,45 +21,48 @@
   <main id="cr-content">
 
     <section class="hero">
-      <div class="wrap">
-        <div>
-          <p class="eyebrow">cookies, Sourdough &amp; Cold Milkbun</p>
-          <h1>Remah manis, hari jadi <em>lebih hangat<svg viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 12 C 40 2, 70 18, 110 9 S 190 3, 225 11 S 280 14, 297 6"/></svg></em>.</h1>
-          <p class="lead">Cookies lembut, Sourdough, dan Cold Milkbun buatan Crumb Rise. Pilih favoritmu, lalu pesan untuk diambil atau diantar.</p>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <h1>Dipanggang hangat setiap hari di Mataram.</h1>
+          <p class="lead">Cookies lembut, Sourdough, dan Cold Milkbun buatan Crumb Rise. Pilih favoritmu, ambil langsung di kantin Teknik atau minta diantar ke seluruh Kota Mataram.</p>
           <div class="hero-cta">
-            <a href="#menu" class="btn">Pesan sekarang <svg class="icon"><use href="#i-arrow"/></svg></a>
-            <a href="#cara" class="btn btn-line">Cara pesan</a>
+            <a href="#menu" class="btn">Lihat menu</a>
+            <a href="checkout.html" class="btn btn-line">Pesan langsung</a>
           </div>
-          <ul class="perks">
-            <li><svg class="icon"><use href="#i-bag"/></svg>Ambil atau antar</li>
-            <li><svg class="icon"><use href="#i-qr"/></svg>QRIS atau tunai</li>
-          </ul>
+          <dl class="hero-meta">
+            <div><dt>Jam buka</dt><dd>Setiap hari, 08.00 – 21.30</dd></div>
+            <div><dt>Pembayaran</dt><dd>QRIS atau tunai</dd></div>
+            <div><dt>Pengiriman</dt><dd>Ambil di toko atau antar Mataram</dd></div>
+          </dl>
         </div>
-        <div class="art" aria-hidden="true">
-          <figure class="tile t1"><img src="img/scoopable-cookies.jpg" alt="" fetchpriority="high"><figcaption>Scoopable Cookies</figcaption></figure>
-          <figure class="tile t2"><img src="img/milkbun.jpg" alt=""><figcaption>Cold Milkbun</figcaption></figure>
-          <figure class="tile t3"><img src="img/sourdough-choco.jpg" alt=""><figcaption>Sourdough Choco</figcaption></figure>
-          <figure class="tile t4"><img src="img/sourdough-cranberry.jpg" alt=""><figcaption>Sourdough Cranberry</figcaption></figure>
-          <svg class="spin" viewBox="0 0 100 100">
-            <defs><path id="ring" d="M50 50 m-38 0 a38 38 0 1 1 76 0 a38 38 0 1 1 -76 0"/></defs>
-            <circle cx="50" cy="50" r="49" fill="#fffaf0" stroke="#2a1a10" stroke-width="1.6"/>
-            <text><textPath href="#ring" startOffset="0" textLength="236" lengthAdjust="spacing">fresh baked * crumb rise * handmade *</textPath></text>
-          </svg>
-          <div class="logo-coin"><img src="Logo%20crumb%20rise.png" alt=""></div>
+        <div class="hero-gallery" aria-hidden="true">
+          <figure class="shot shot-main">
+            <img src="img/scoopable-cookies.jpg" alt="" fetchpriority="high">
+            <figcaption>Scoopable Cookies</figcaption>
+          </figure>
+          <div class="shot-stack">
+            <figure class="shot">
+              <img src="img/milkbun.jpg" alt="">
+              <figcaption>Cold Milkbun</figcaption>
+            </figure>
+            <figure class="shot">
+              <img src="img/sourdough-choco.jpg" alt="">
+              <figcaption>Sourdough Choco</figcaption>
+            </figure>
+          </div>
         </div>
       </div>
     </section>
 
-    <div class="marquee" aria-hidden="true"><div class="track" id="cr-marquee"></div></div>
-
     <section id="menu" class="sec">
       <div class="wrap">
-        <div class="sec-head rv">
-          <p class="eyebrow">menu Crumb Rise</p>
-          <h2>Favorit yang baru dipanggang</h2>
-          <p>Ketuk tambah untuk memasukkan ke keranjang. Jumlah bisa diubah kapan saja sebelum checkout.</p>
+        <div class="sec-bar">
+          <div class="sec-head">
+            <h2>Menu hari ini</h2>
+            <p>Ketuk tambah untuk memasukkan ke keranjang. Jumlah bisa diubah kapan saja sebelum checkout.</p>
+          </div>
+          <div id="cr-filters" class="chips" aria-label="Filter kategori"></div>
         </div>
-        <div id="cr-filters" class="chips" aria-label="Filter kategori"></div>
         <div id="cr-products" class="grid" aria-live="polite">
           <p class="empty">Memuat menu...</p>
         </div>
@@ -67,89 +70,114 @@
     </section>
 
     <section class="story">
-      <div class="wrap sec">
-        <div class="rv">
-          <p class="eyebrow">tentang kami</p>
-          <h2>Dipanggang dengan sepenuh hati.</h2>
-          <p>Setiap hari kami memanggang cookies lembut, Sourdough, dan Cold Milkbun dengan bahan pilihan, supaya tiap gigitannya terasa istimewa.</p>
-          <p>Kami ingin memesan camilan semudah mengobrol. Karena itu kamu bisa langsung memesan, lalu kami konfirmasi lewat WhatsApp.</p>
+      <div class="wrap sec story-grid">
+        <div class="story-lead">
+          <h2>Dibuat dalam jumlah terbatas agar selalu segar.</h2>
+          <p>Setiap hari kami memanggang cookies lembut, Sourdough, dan Cold Milkbun dengan bahan pilihan, supaya tiap gigitan sampai ke tanganmu dalam kondisi terbaik.</p>
+          <p>Memesan camilan seharusnya semudah mengobrol. Kamu bisa langsung memilih menu, lalu kami konfirmasi lewat WhatsApp sebelum pesanan diproses.</p>
         </div>
         <div class="facts">
-          <div class="fact rv d1"><span class="n">01</span><div><h3>Baru dari oven</h3><p>Dipanggang setiap hari, supaya yang sampai ke tanganmu masih terasa lembut.</p></div></div>
-          <div class="fact rv d2"><span class="n">02</span><div><h3>Tanpa ribet</h3><p>Pesan langsung cukup dengan nama dan nomor WhatsApp. Punya akun? Data dan alamatmu sudah tersimpan.</p></div></div>
-          <div class="fact rv d3"><span class="n">03</span><div><h3>Ambil atau antar</h3><p>Ambil langsung di kantin Teknik, atau minta diantar ke sekitar Kota Mataram.</p></div></div>
+          <div class="fact">
+            <h3>Baru dari oven</h3>
+            <p>Dipanggang setiap hari sehingga tekstur cookies tetap lembut dan kulit sourdough tetap renyah.</p>
+          </div>
+          <div class="fact">
+            <h3>Pesan tanpa ribet</h3>
+            <p>Cukup isi nama dan nomor WhatsApp. Kalau punya akun, data dan alamat pengantaranmu otomatis tersimpan.</p>
+          </div>
+          <div class="fact">
+            <h3>Ambil atau antar</h3>
+            <p>Ambil langsung di kantin Teknik, atau minta diantar ke seluruh area Kota Mataram dengan ongkir flat Rp 10.000.</p>
+          </div>
         </div>
       </div>
     </section>
 
     <section id="cara" class="sec">
       <div class="wrap">
-        <div class="sec-head center rv">
-          <p class="eyebrow">cara memesan</p>
-          <h2>Dua cara, sama gampangnya</h2>
-          <p>Pilih yang paling nyaman. Keduanya berakhir di konfirmasi WhatsApp dari kami.</p>
+        <div class="sec-head">
+          <h2>Dua cara memesan</h2>
+          <p>Pilih yang paling nyaman untukmu. Keduanya sama cepat dan berakhir di konfirmasi WhatsApp dari admin kami.</p>
         </div>
         <div class="modes">
-          <article class="mode rv">
-            <span class="tag">paling cepat</span>
-            <h3>Pesan langsung</h3>
-            <p>Cocok kalau kamu hanya ingin memesan sekali atau sesekali.</p>
+          <article class="mode">
+            <div class="mode-top">
+              <h3>Pesan langsung</h3>
+              <span class="pill-note">Paling cepat</span>
+            </div>
+            <p>Cocok kalau kamu ingin langsung memesan tanpa membuat akun terlebih dahulu.</p>
             <ul>
               <li><svg class="icon"><use href="#i-check"/></svg>Tanpa daftar dan tanpa password</li>
-              <li><svg class="icon"><use href="#i-check"/></svg>Isi nama, nomor WhatsApp, dan alamat bila diantar</li>
-              <li><svg class="icon"><use href="#i-check"/></svg>Cek status dengan nomor pesanan</li>
+              <li><svg class="icon"><use href="#i-check"/></svg>Pilih menu, isi nama dan WhatsApp dalam satu halaman</li>
+              <li><svg class="icon"><use href="#i-check"/></svg>Pantau status kapan saja lewat nomor pesanan</li>
             </ul>
             <a href="checkout.html" class="btn">Mulai pesan</a>
           </article>
-          <article class="mode alt rv d1">
-            <h3>Punya akun</h3>
-            <p>Cocok kalau kamu sering memesan dan ingin semuanya lebih singkat.</p>
+          <article class="mode alt">
+            <div class="mode-top">
+              <h3>Punya akun</h3>
+            </div>
+            <p>Cocok untuk kamu yang sering memesan dan ingin alamat serta riwayat tersimpan rapi.</p>
             <ul>
-              <li><svg class="icon"><use href="#i-check"/></svg>Nama dan nomor terisi otomatis</li>
-              <li><svg class="icon"><use href="#i-check"/></svg>Alamat tersimpan, tidak perlu mengetik lagi</li>
-              <li><svg class="icon"><use href="#i-check"/></svg>Riwayat pesanan selalu tersedia</li>
+              <li><svg class="icon"><use href="#i-check"/></svg>Nama dan nomor WhatsApp terisi otomatis</li>
+              <li><svg class="icon"><use href="#i-check"/></svg>Alamat pengantaran tersimpan untuk pesanan berikutnya</li>
+              <li><svg class="icon"><use href="#i-check"/></svg>Riwayat pesanan selalu mudah dicek ulang</li>
             </ul>
             <a href="akun.html" class="btn">Masuk atau daftar</a>
           </article>
         </div>
         <ol class="steps">
-          <li class="rv"><h3>Pilih menu</h3><p>Tambahkan produk dan jumlah yang kamu inginkan ke keranjang.</p></li>
-          <li class="rv d1"><h3>Isi detail</h3><p>Tentukan ambil atau antar, lalu pilih QRIS atau tunai.</p></li>
-          <li class="rv d2"><h3>Tunggu konfirmasi</h3><p>Kami mengonfirmasi pesanan lewat WhatsApp sebelum diproses.</p></li>
+          <li>
+            <h3>Pilih menu</h3>
+            <p>Tambahkan produk dan jumlah yang kamu inginkan ke keranjang atau langsung di halaman checkout.</p>
+          </li>
+          <li>
+            <h3>Lengkapi detail</h3>
+            <p>Tentukan ambil di toko atau diantar ke alamatmu, lalu pilih pembayaran QRIS atau tunai.</p>
+          </li>
+          <li>
+            <h3>Konfirmasi WhatsApp</h3>
+            <p>Kirim rincian pesanan yang sudah disiapkan otomatis, lalu tunggu konfirmasi dari kami.</p>
+          </li>
         </ol>
       </div>
     </section>
 
-    <section id="faq" class="sec" style="padding-top:0">
-      <div class="wrap">
-        <div class="sec-head center rv">
-          <p class="eyebrow">sering ditanyakan</p>
-          <h2>Ada yang ingin ditanyakan?</h2>
+    <section id="faq" class="sec sec-tint">
+      <div class="wrap faq-grid">
+        <div class="sec-head">
+          <h2>Pertanyaan umum</h2>
+          <p>Hal yang paling sering ditanyakan pelanggan sebelum memesan.</p>
         </div>
-        <div class="faq rv">
+        <div class="faq">
           <details><summary>Apakah harus daftar akun untuk memesan?</summary><p>Tidak perlu. Kamu bisa memesan langsung hanya dengan mengisi nama dan nomor WhatsApp. Akun bersifat opsional, berguna kalau kamu ingin alamat dan riwayat pesanan tersimpan.</p></details>
-          <details><summary>Berapa ongkos kirimnya?</summary><p>Ongkir Rp10.000 untuk seluruh Kota Mataram. Jika alamatmu berada di luar Mataram, silakan hubungi kami lewat WhatsApp lebih dulu.</p></details>
+          <details><summary>Berapa ongkos kirimnya?</summary><p>Ongkir Rp 10.000 untuk seluruh wilayah Kota Mataram. Jika alamatmu berada di luar Mataram, silakan hubungi kami lewat WhatsApp terlebih dahulu.</p></details>
           <details><summary>Bagaimana cara membayar?</summary><p>Tersedia QRIS dan tunai. Untuk QRIS, kode QR muncul setelah pesanan dibuat dan pembayaran kami cek secara manual. Untuk tunai, bayar saat mengambil atau menerima pesanan.</p></details>
-          <details><summary>Bagaimana cara mengecek status pesanan?</summary><p>Buka halaman <a class="link" href="lacak.html">Lacak pesanan</a>, lalu isi nomor pesanan dan nomor WhatsApp yang kamu pakai saat memesan.</p></details>
-          <details><summary>Jam berapa toko buka?</summary><p>Setiap hari pukul 08.00 sampai 21.30.</p></details>
+          <details><summary>Bagaimana cara mengecek status pesanan?</summary><p>Buka halaman <a class="link" href="lacak.html">Lacak pesanan</a>, lalu masukkan nomor pesanan dan nomor WhatsApp yang kamu pakai saat memesan.</p></details>
+          <details><summary>Jam berapa toko buka?</summary><p>Kami melayani pesanan setiap hari pukul 08.00 sampai 21.30 WITA.</p></details>
         </div>
       </div>
     </section>
 
     <section class="cta">
       <div class="wrap">
-        <div class="box rv">
-          <div class="circles"><span></span><span></span></div>
-          <h2>Lapar? Pesananmu bisa dibuat sekarang.</h2>
-          <a href="#menu" class="btn">Lihat menu <svg class="icon"><use href="#i-arrow"/></svg></a>
+        <div class="cta-box">
+          <div>
+            <h2>Ingin pesan untuk hari ini?</h2>
+            <p>Semua menu dipanggang segar setiap hari. Pesananmu siap dibuat sekarang.</p>
+          </div>
+          <div class="cta-actions">
+            <a href="#menu" class="btn">Pilih menu</a>
+            <a href="lacak.html" class="btn btn-ghost">Lacak pesanan</a>
+          </div>
         </div>
       </div>
     </section>
 
-    <section id="privasi" class="sec" style="padding-top:0">
+    <section id="privasi" class="sec sec-compact">
       <div class="wrap fine">
         <h2>Privasi pelanggan</h2>
-        <p>Nama, nomor WhatsApp, alamat pengantaran, dan rincian transaksi digunakan untuk konfirmasi dan pemenuhan pesanan, serta untuk akun bila kamu membuatnya. Password akun disimpan dalam bentuk hash. Data pelanggan tidak ditampilkan kepada pelanggan lain. Untuk permintaan terkait data, hubungi kami melalui WhatsApp.</p>
+        <p>Nama, nomor WhatsApp, alamat pengantaran, dan rincian transaksi digunakan hanya untuk konfirmasi dan pemenuhan pesanan, serta untuk akun bila kamu membuatnya. Password akun disimpan dalam bentuk hash yang aman dan data pelanggan tidak ditampilkan kepada pihak lain. Untuk permintaan terkait data, hubungi kami melalui WhatsApp.</p>
       </div>
     </section>
   </main>

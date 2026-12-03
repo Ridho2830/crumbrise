@@ -173,8 +173,7 @@ window.CR = (() => {
       ['#kontak', 'Kontak'],
     ];
     document.body.insertAdjacentHTML('afterbegin', sprite());
-    $('#cr-header').innerHTML = `<div class="topbar"><div class="wrap"><span>Manis, lembut, baru dari oven</span><span>Ambil di toko atau diantar</span><span>Buka setiap hari 08.00 - 21.30</span></div></div>
-    <header class="header">
+    $('#cr-header').innerHTML = `<header class="header">
       <div class="wrap">
         <a href="index.html" class="brand" aria-label="Crumb Rise, beranda">
           <img src="Logo%20crumb%20rise.png" alt=""><b>Crumb<i>Rise</i></b>
@@ -227,7 +226,7 @@ window.CR = (() => {
           <ul id="cr-list" class="lines"></ul>
           <footer id="cr-go">
             <p class="sum"><span>Subtotal</span><span id="cr-total" class="price"></span></p>
-            <a href="checkout.html" class="btn btn-block">Lanjut ke checkout ${ic('arrow')}</a>
+            <a href="checkout.html" class="btn btn-block">Lanjut ke checkout</a>
             <p style="font-size:.85rem;color:var(--ink-2);text-align:center">Tidak perlu akun. Ongkir dihitung di checkout.</p>
           </footer>
         </aside>
@@ -317,7 +316,7 @@ window.CR = (() => {
       `<button class="chip" type="button" data-category="${esc(category)}" aria-pressed="${S.category === category}">${esc(category)}</button>`
     ).join('');
     const visible = S.category === 'Semua' ? S.products : S.products.filter(product => product.cat === S.category);
-    grid.innerHTML = visible.length ? visible.map((product, i) => `<article class="card rv d${i % 3}">
+    grid.innerHTML = visible.length ? visible.map(product => `<article class="card">
       <div class="thumb">
         <span class="sticker">${esc(product.tag)}</span>
         ${thumbHtml(product)}
@@ -332,12 +331,6 @@ window.CR = (() => {
         </div>
       </div>
     </article>`).join('') : '<p class="empty">Menu belum tersedia.</p>';
-    reveal(grid);
-    const marquee = $('#cr-marquee');
-    if (marquee && S.products.length) {
-      const names = S.products.map(p => `<span>${esc(p.name)}</span>`).join('');
-      marquee.innerHTML = names.repeat(Math.max(2, Math.ceil(8 / S.products.length)) * 2);
-    }
   }
 
   function productStepper(product) {
@@ -470,7 +463,7 @@ window.CR = (() => {
               <button type="button" class="btn btn-line" id="cr-coreg">Daftar akun baru</button>
             </div>`}`;
 
-    container.innerHTML = `<div class="page-title"><p class="eyebrow">pesan langsung tanpa login</p><h1>Checkout pesanan</h1></div>
+    container.innerHTML = `<div class="page-title"><h1>Checkout pesanan</h1><p>Pilih menu, lengkapi detail pengiriman, lalu kirim konfirmasi lewat WhatsApp. Tidak perlu membuat akun.</p></div>
       <div class="co">
         <form id="cr-checkoutform" novalidate>
           <section id="cr-co-menu" class="panel">
@@ -632,8 +625,8 @@ window.CR = (() => {
     container.dataset.done = '1';
     container.innerHTML = `<section class="panel done">
       <div class="seal">${ic('check')}</div>
-      <p class="eyebrow">terima kasih, ${esc(firstName(result.name))}</p>
       <h1>Pesanan berhasil dibuat</h1>
+      <p style="margin-top:.55rem;color:var(--ink-2)">Terima kasih, ${esc(firstName(result.name))}. Rincian pesananmu sudah tercatat.</p>
       <div class="ticket">
         <div class="row"><span>Nomor pesanan</span><span class="no">#${Number(result.id)}</span></div>
         <div class="row"><span>Atas nama</span><b>${esc(result.name)}</b></div>
@@ -661,7 +654,7 @@ window.CR = (() => {
   function renderTrack() {
     const params = new URLSearchParams(location.search);
     const container = $('#cr-page-content');
-    container.innerHTML = `<div class="page-title"><p class="eyebrow">tanpa login</p><h1>Lacak pesanan</h1>
+    container.innerHTML = `<div class="page-title"><h1>Lacak pesanan</h1>
         <p>Masukkan nomor pesanan dan nomor WhatsApp yang kamu pakai saat memesan.</p></div>
       <div style="max-width:40rem;margin-inline:auto">
         <form id="cr-trackform" class="panel" style="display:grid;gap:1rem">
@@ -714,7 +707,7 @@ window.CR = (() => {
   async function renderAccount() {
     const container = $('#cr-page-content');
     if (!S.user) {
-      container.innerHTML = `<div class="page-title"><p class="eyebrow">opsional</p><h1>Akun pelanggan</h1></div>
+      container.innerHTML = `<div class="page-title"><h1>Akun pelanggan</h1><p>Simpan data dan alamat pengantaran agar checkout berikutnya lebih singkat.</p></div>
         <section class="panel" style="max-width:36rem;margin-inline:auto;text-align:center">
           <h2>Simpan data, pesan lebih cepat</h2>
           <p style="margin:.8rem 0 1.4rem;color:var(--ink-2)">Dengan akun, nama, nomor, dan alamat tersimpan sehingga tidak perlu diisi lagi saat checkout. Tanpa akun pun kamu tetap bisa memesan.</p>
@@ -728,7 +721,7 @@ window.CR = (() => {
       $('#cr-accountreg').addEventListener('click', () => openAuth(renderAccount, 'register'));
       return;
     }
-    container.innerHTML = `<div class="page-title"><p class="eyebrow">halo, ${esc(firstName(S.user.name))}</p><h1>Akun pelanggan</h1></div>
+    container.innerHTML = `<div class="page-title"><h1>Halo, ${esc(firstName(S.user.name))}</h1><p>Kelola profil, alamat tersimpan, dan riwayat pesananmu di sini.</p></div>
       <div style="max-width:52rem;margin-inline:auto">
         <section class="panel">
           <div class="me"><div><h2>${esc(S.user.name)}</h2><p style="color:var(--ink-2)">+${esc(S.user.phone)}</p></div>
