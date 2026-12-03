@@ -10,21 +10,15 @@ crumbrise/
 │   ├── products.js      # GET /api/products
 │   ├── auth.js          # GET/POST /api/auth?a=me|register|login|logout|profile
 │   ├── order.js         # GET/POST /api/order (& ?a=track)
-│   └── admin.js         # GET/POST /api/admin?a=me|login|logout|orders|status
+│   ├── admin.js         # GET/POST /api/admin?a=me|login|logout|orders|status
+│   └── admin-view.js    # SSR halaman /admin & /admin.html (auth-gated)
 ├── lib/                 # Helper server-side (Supabase client, signed cookie, rate limit)
-├── public/              # Aset statis frontend (disajikan oleh Vercel CDN)
-│   ├── index.html       # Katalog & beranda
-│   ├── checkout.html    # Checkout (pesan langsung / pakai akun)
-│   ├── akun.html        # Profil, alamat tersimpan & riwayat pesanan
-│   ├── lacak.html       # Lacak pesanan tanpa login
-│   ├── admin.html       # Panel admin (juga bisa diakses di /admin)
-│   ├── App.js
-│   ├── style.css
-│   ├── fonts/
-│   └── img/
+├── scripts/
+│   └── build.mjs        # Build minifikasi esbuild (src/ -> dist/, inline CSS/JS tanpa sourcemap)
+├── src/                 # Source frontend (index, checkout, akun, lacak, App.js, style.css, fonts, img)
 ├── supabase/
 │   └── schema.sql       # Skema PostgreSQL, seed produk, RPC & RLS untuk Supabase
-├── vercel.json          # Konfigurasi outputDirectory, security headers & rewrite
+├── vercel.json          # Konfigurasi buildCommand, outputDirectory (dist), headers & rewrites
 ├── package.json
 └── .env.example
 ```
